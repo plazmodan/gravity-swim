@@ -1,0 +1,2629 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+  <title>Ловец волны — GRAVITYSPORT</title>
+  <!-- Поддержка Telegram Mini App (если открыто внутри бота ТГ) -->
+  <script src="https://telegram.org/js/telegram-web-app.js"></script>
+  <style>
+    /* =====================================================================
+       ФИРМЕННАЯ ПАЛИТРА GRAVITYSPORT И СБРОС
+       ===================================================================== */
+    :root {
+      --gs-blue: #0B5294;
+      --gs-blue-dark: #072C52;
+      --gs-gold: #D7B562;
+      --gs-gold-light: #E8CF8E;
+      --gs-gold-dark: #B08E3B;
+      --gs-pool: #1496A8;
+      --gs-pool-dark: #0D6E7E;
+      --gs-white: #FFFFFF;
+      --gs-rush: #FF6B35;
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+      -webkit-tap-highlight-color: transparent;
+      user-select: none;
+    }
+
+    input, select {
+      user-select: auto;
+    }
+
+    html, body {
+      width: 100%;
+      height: 100%;
+      overflow: hidden;
+      background: linear-gradient(135deg, var(--gs-blue-dark) 0%, var(--gs-blue) 55%, var(--gs-blue-dark) 100%);
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      color: var(--gs-white);
+    }
+
+    #app-wrapper {
+      position: relative;
+      width: 100%;
+      height: 100%;
+      max-width: 480px;
+      max-height: 920px;
+      overflow: hidden;
+      box-shadow: 0 24px 70px rgba(4, 20, 38, 0.65);
+      background: var(--gs-pool-dark);
+    }
+
+    @media (min-width: 520px) and (min-height: 680px) {
+      #app-wrapper {
+        height: 94vh;
+        border-radius: 28px;
+        border: 3px solid rgba(215, 181, 98, 0.45);
+      }
+    }
+
+    canvas {
+      display: block;
+      width: 100%;
+      height: 100%;
+      touch-action: none;
+    }
+
+    /* =====================================================================
+       ВЕРХНЯЯ ИГРОВАЯ ПАНЕЛЬ (HUD)
+       ===================================================================== */
+    #hud {
+      position: absolute;
+      top: 0;
+      left: 0;
+      right: 0;
+      padding: 10px 14px 14px;
+      display: flex;
+      flex-direction: column;
+      gap: 7px;
+      pointer-events: none;
+      z-index: 10;
+      background: linear-gradient(to bottom, rgba(7, 44, 82, 0.88) 0%, rgba(7, 44, 82, 0.45) 75%, rgba(7, 44, 82, 0) 100%);
+    }
+
+    #hud.hidden {
+      display: none;
+    }
+
+    .hud-brand-bar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+    }
+
+    .hud-logo-svg {
+      height: 17px;
+      width: auto;
+      display: block;
+      filter: drop-shadow(0 2px 4px rgba(0, 0, 0, 0.25));
+    }
+
+    .hud-top-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 6px;
+    }
+
+    .hud-pill {
+      background: rgba(7, 44, 82, 0.82);
+      border: 1.5px solid rgba(255, 255, 255, 0.22);
+      color: var(--gs-white);
+      padding: 4px 11px;
+      border-radius: 999px;
+      font-weight: 700;
+      font-size: 12.5px;
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      box-shadow: 0 4px 12px rgba(0, 0, 0, 0.2);
+      backdrop-filter: blur(4px);
+      white-space: nowrap;
+    }
+
+    .hud-pill.score-pill {
+      background: var(--gs-gold);
+      border-color: var(--gs-gold-light);
+      color: var(--gs-blue-dark);
+      font-weight: 800;
+    }
+
+    .hud-pill.tier-pill {
+      background: rgba(20, 150, 168, 0.85);
+      border-color: rgba(232, 207, 142, 0.7);
+      color: var(--gs-white);
+      font-weight: 800;
+    }
+
+    .hud-pill.rush-timer {
+      background: linear-gradient(90deg, #f97316, #ef4444);
+      border-color: #fde68a;
+      animation: pulseBadge 0.35s infinite alternate;
+    }
+
+    .sound-btn {
+      pointer-events: auto;
+      background: rgba(7, 44, 82, 0.78);
+      border: 1.5px solid rgba(255, 255, 255, 0.28);
+      color: var(--gs-white);
+      width: 32px;
+      height: 32px;
+      border-radius: 50%;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 14px;
+      cursor: pointer;
+      box-shadow: 0 4px 12px rgba(0, 0, 0, 0.2);
+      transition: transform 0.12s ease, background 0.15s ease;
+    }
+
+    .sound-btn:active {
+      transform: scale(0.9);
+      background: var(--gs-blue);
+    }
+
+    .breath-wrap {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      background: rgba(7, 44, 82, 0.65);
+      border: 1px solid rgba(255, 255, 255, 0.18);
+      padding: 4px 10px;
+      border-radius: 999px;
+      backdrop-filter: blur(4px);
+    }
+
+    .breath-label {
+      font-size: 10px;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.5px;
+      color: var(--gs-white);
+      white-space: nowrap;
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
+    }
+
+    .breath-track {
+      flex: 1;
+      height: 8px;
+      background: rgba(255, 255, 255, 0.2);
+      border-radius: 999px;
+      overflow: hidden;
+    }
+
+    .breath-fill {
+      height: 100%;
+      width: 100%;
+      border-radius: 999px;
+      background: linear-gradient(90deg, #38bdf8, var(--gs-gold));
+      transition: width 0.16s ease, background 0.25s ease;
+    }
+
+    .breath-fill.low {
+      background: linear-gradient(90deg, #f97316, #ef4444);
+    }
+
+    .badges-row {
+      display: flex;
+      justify-content: center;
+      gap: 6px;
+      flex-wrap: wrap;
+    }
+
+    .super-badge, .rush-badge {
+      display: none;
+      font-weight: 900;
+      font-size: 11px;
+      letter-spacing: 0.6px;
+      padding: 4px 12px;
+      border-radius: 999px;
+      animation: pulseBadge 0.42s infinite alternate;
+    }
+
+    .super-badge {
+      background: linear-gradient(90deg, var(--gs-gold), var(--gs-gold-light));
+      color: var(--gs-blue-dark);
+      box-shadow: 0 4px 14px rgba(215, 181, 98, 0.55);
+    }
+
+    .rush-badge {
+      background: linear-gradient(90deg, #f97316, #ef4444);
+      color: var(--gs-white);
+      border: 1px solid #fde68a;
+      box-shadow: 0 4px 16px rgba(239, 68, 68, 0.55);
+    }
+
+    .super-badge.active, .rush-badge.active {
+      display: inline-block;
+    }
+
+    @keyframes pulseBadge {
+      from { transform: scale(1); }
+      to { transform: scale(1.06); }
+    }
+
+    /* =====================================================================
+       ЭКРАННЫЕ КНОПКИ УПРАВЛЕНИЯ (ВНИЗУ)
+       ===================================================================== */
+    #controls {
+      position: absolute;
+      bottom: 18px;
+      left: 0;
+      right: 0;
+      padding: 0 22px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      pointer-events: none;
+      z-index: 10;
+    }
+
+    #controls.hidden {
+      display: none;
+    }
+
+    .ctrl-btn {
+      pointer-events: auto;
+      width: 64px;
+      height: 64px;
+      border-radius: 50%;
+      border: 2.5px solid rgba(255, 255, 255, 0.8);
+      background: rgba(11, 82, 148, 0.45);
+      backdrop-filter: blur(6px);
+      color: var(--gs-white);
+      font-size: 26px;
+      font-weight: 800;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      cursor: pointer;
+      box-shadow: 0 8px 20px rgba(7, 44, 82, 0.4);
+      transition: transform 0.1s ease, background 0.1s ease, border-color 0.1s ease;
+    }
+
+    .ctrl-btn:active {
+      transform: scale(0.9);
+      background: rgba(215, 181, 98, 0.82);
+      border-color: var(--gs-white);
+      color: var(--gs-blue-dark);
+    }
+
+    /* =====================================================================
+       ОВЕРЛЕЙ-ЭКРАНЫ (СТАРТ И ФИНИШ)
+       ===================================================================== */
+    .overlay-screen {
+      position: absolute;
+      inset: 0;
+      background-color: var(--gs-blue);
+      overflow-y: auto;
+      -webkit-overflow-scrolling: touch;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      padding: 14px 16px;
+      text-align: center;
+      z-index: 20;
+    }
+
+    .overlay-screen::before {
+      content: "";
+      position: fixed;
+      top: -15%;
+      bottom: -15%;
+      left: 50%;
+      width: 38%;
+      max-width: 200px;
+      background: var(--gs-gold);
+      transform: translateX(-50%) skewX(-18deg);
+      pointer-events: none;
+      z-index: 0;
+    }
+
+    .overlay-screen.hidden {
+      display: none;
+    }
+
+    .brand-top-header {
+      position: relative;
+      z-index: 2;
+      width: 100%;
+      max-width: 396px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      margin-bottom: 10px;
+      flex-shrink: 0;
+    }
+
+    .age-badge {
+      background: rgba(7, 44, 82, 0.85);
+      border: 1.5px solid var(--gs-gold);
+      color: var(--gs-gold);
+      font-weight: 800;
+      font-size: 11.5px;
+      padding: 4px 10px;
+      border-radius: 8px;
+      letter-spacing: 0.4px;
+    }
+
+    .record-pill {
+      background: rgba(7, 44, 82, 0.88);
+      border: 1.5px solid var(--gs-gold);
+      color: var(--gs-gold-light);
+      font-weight: 800;
+      font-size: 11.5px;
+      padding: 4px 10px;
+      border-radius: 999px;
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
+    }
+
+    .record-pill.hidden {
+      display: none;
+    }
+
+    .card {
+      position: relative;
+      z-index: 2;
+      width: 100%;
+      max-width: 396px;
+      background: rgba(7, 44, 82, 0.94);
+      border: 2px solid rgba(215, 181, 98, 0.55);
+      color: var(--gs-white);
+      border-radius: 22px;
+      padding: 18px 16px 16px;
+      box-shadow: 0 22px 50px rgba(4, 20, 38, 0.55);
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 10px;
+      backdrop-filter: blur(8px);
+      margin: auto 0;
+    }
+
+    .hero-logo-wrap {
+      width: 100%;
+      display: flex;
+      justify-content: center;
+    }
+
+    .hero-logo-svg {
+      width: 100%;
+      max-width: 260px;
+      height: auto;
+      display: block;
+    }
+
+    .game-title {
+      font-size: 25px;
+      font-weight: 800;
+      color: var(--gs-gold);
+      line-height: 1.1;
+      letter-spacing: 0.3px;
+      text-transform: uppercase;
+    }
+
+    .game-subtitle {
+      font-size: 12.5px;
+      font-weight: 400;
+      color: rgba(255, 255, 255, 0.88);
+      line-height: 1.35;
+    }
+
+    /* Баннер вызова друга */
+    .challenge-banner {
+      width: 100%;
+      background: linear-gradient(90deg, rgba(249, 115, 22, 0.25), rgba(215, 181, 98, 0.28));
+      border: 1.5px solid var(--gs-gold);
+      border-radius: 12px;
+      padding: 8px 10px;
+      font-size: 12px;
+      font-weight: 700;
+      color: var(--gs-gold-light);
+      line-height: 1.3;
+    }
+
+    .challenge-banner.hidden {
+      display: none;
+    }
+
+    /* Поля профиля игрока (имя + тренер) */
+    .player-setup {
+      width: 100%;
+      display: grid;
+      grid-template-columns: 1fr;
+      gap: 8px;
+      text-align: left;
+    }
+
+    .setup-field label {
+      display: block;
+      font-size: 10px;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.6px;
+      color: var(--gs-gold-light);
+      margin-bottom: 4px;
+      padding-left: 2px;
+    }
+
+    .setup-input, .setup-select {
+      width: 100%;
+      padding: 10px 12px;
+      border-radius: 12px;
+      border: 1.5px solid rgba(215, 181, 98, 0.5);
+      background: rgba(11, 82, 148, 0.65);
+      color: var(--gs-white);
+      font-family: inherit;
+      font-size: 13.5px;
+      font-weight: 600;
+      outline: none;
+      transition: border-color 0.15s ease, background 0.15s ease;
+    }
+
+    .setup-input::placeholder {
+      color: rgba(255, 255, 255, 0.55);
+      font-weight: 400;
+    }
+
+    .setup-input:focus, .setup-select:focus {
+      border-color: var(--gs-gold);
+      background: rgba(11, 82, 148, 0.9);
+    }
+
+    .setup-select option {
+      background: var(--gs-blue-dark);
+      color: var(--gs-white);
+    }
+
+    .tips-grid {
+      width: 100%;
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 7px;
+    }
+
+    .tip-box {
+      background: rgba(11, 82, 148, 0.6);
+      border: 1px solid rgba(215, 181, 98, 0.35);
+      border-radius: 12px;
+      padding: 8px 5px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 4px;
+    }
+
+    .tip-icon {
+      font-size: 20px;
+      line-height: 1;
+    }
+
+    .tip-text {
+      font-size: 10px;
+      font-weight: 600;
+      color: var(--gs-white);
+      line-height: 1.2;
+    }
+
+    .primary-btn {
+      width: 100%;
+      border: none;
+      border-radius: 14px;
+      padding: 13px 18px;
+      font-size: 16px;
+      font-weight: 800;
+      letter-spacing: 1px;
+      text-transform: uppercase;
+      color: var(--gs-blue-dark);
+      background: linear-gradient(180deg, var(--gs-gold-light) 0%, var(--gs-gold) 100%);
+      box-shadow: 0 4px 0 var(--gs-gold-dark), 0 10px 20px rgba(0, 0, 0, 0.32);
+      cursor: pointer;
+      transition: transform 0.1s ease, box-shadow 0.1s ease;
+      font-family: inherit;
+    }
+
+    .primary-btn:active {
+      transform: translateY(3px);
+      box-shadow: 0 1px 0 var(--gs-gold-dark), 0 5px 10px rgba(0, 0, 0, 0.28);
+    }
+
+    .btn-row {
+      width: 100%;
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 8px;
+    }
+
+    .secondary-btn {
+      width: 100%;
+      border: 1.5px solid var(--gs-gold);
+      border-radius: 12px;
+      padding: 10px 10px;
+      font-size: 12.5px;
+      font-weight: 700;
+      letter-spacing: 0.2px;
+      color: var(--gs-gold);
+      background: rgba(11, 82, 148, 0.45);
+      cursor: pointer;
+      transition: background 0.15s ease, transform 0.1s ease;
+      font-family: inherit;
+    }
+
+    .secondary-btn:active {
+      transform: scale(0.97);
+      background: rgba(215, 181, 98, 0.18);
+    }
+
+    .new-record-ribbon {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      background: linear-gradient(90deg, #f59e0b, #fbbf24);
+      color: var(--gs-blue-dark);
+      font-size: 11px;
+      font-weight: 900;
+      text-transform: uppercase;
+      letter-spacing: 0.7px;
+      padding: 4px 12px;
+      border-radius: 999px;
+      box-shadow: 0 4px 12px rgba(245, 158, 11, 0.45);
+    }
+
+    .new-record-ribbon.hidden {
+      display: none;
+    }
+
+    /* Блок спонсорского приза (когда выпал ограниченный приз) */
+    .sponsor-prize-box {
+      width: 100%;
+      background: linear-gradient(135deg, #1e3a8a 0%, #0f766e 100%);
+      border: 2px solid var(--gs-gold-light);
+      border-radius: 14px;
+      padding: 10px 12px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 4px;
+      box-shadow: 0 8px 24px rgba(215, 181, 98, 0.35);
+    }
+
+    .sponsor-prize-box.hidden {
+      display: none;
+    }
+
+    .sponsor-prize-tag {
+      font-size: 10px;
+      font-weight: 900;
+      letter-spacing: 0.8px;
+      text-transform: uppercase;
+      color: var(--gs-gold-light);
+    }
+
+    .sponsor-prize-name {
+      font-size: 16px;
+      font-weight: 900;
+      color: var(--gs-white);
+      line-height: 1.2;
+    }
+
+    .stats-row {
+      width: 100%;
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 7px;
+    }
+
+    .stat-card {
+      background: rgba(11, 82, 148, 0.65);
+      border-radius: 12px;
+      padding: 8px 5px;
+      border: 1px solid rgba(255, 255, 255, 0.16);
+    }
+
+    .stat-val {
+      font-size: 18px;
+      font-weight: 800;
+      color: var(--gs-gold);
+    }
+
+    .stat-lbl {
+      font-size: 9.5px;
+      font-weight: 600;
+      color: rgba(255, 255, 255, 0.78);
+      text-transform: uppercase;
+      margin-top: 2px;
+    }
+
+    .promo-box {
+      width: 100%;
+      background: var(--gs-white);
+      border: 2.5px dashed var(--gs-gold);
+      border-radius: 14px;
+      padding: 10px 10px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 2px;
+    }
+
+    .promo-label {
+      font-size: 9.5px;
+      font-weight: 800;
+      text-transform: uppercase;
+      color: var(--gs-blue);
+      letter-spacing: 0.7px;
+    }
+
+    .promo-code {
+      font-size: 23px;
+      font-weight: 900;
+      letter-spacing: 2px;
+      color: var(--gs-blue-dark);
+      font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+    }
+
+    .promo-date {
+      font-size: 10.5px;
+      font-weight: 700;
+      color: #64748b;
+    }
+
+    .discount-hero {
+      width: 100%;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 5px;
+    }
+
+    .discount-badge {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+      background: linear-gradient(135deg, var(--gs-gold-light) 0%, var(--gs-gold) 100%);
+      color: var(--gs-blue-dark);
+      font-size: 21px;
+      font-weight: 900;
+      letter-spacing: 0.8px;
+      padding: 7px 20px;
+      border-radius: 999px;
+      border: 2px solid var(--gs-white);
+      box-shadow: 0 6px 18px rgba(215, 181, 98, 0.38);
+      text-transform: uppercase;
+    }
+
+    .rank-meta-row {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+      flex-wrap: wrap;
+    }
+
+    .rank-badge {
+      display: inline-block;
+      background: rgba(11, 82, 148, 0.85);
+      border: 1.5px solid var(--gs-gold);
+      color: var(--gs-gold-light);
+      font-size: 11px;
+      font-weight: 800;
+      letter-spacing: 0.4px;
+      text-transform: uppercase;
+      padding: 3px 10px;
+      border-radius: 999px;
+    }
+
+    .trainer-chip {
+      display: inline-block;
+      background: rgba(20, 150, 168, 0.35);
+      border: 1px solid rgba(255, 255, 255, 0.35);
+      color: var(--gs-white);
+      font-size: 11px;
+      font-weight: 700;
+      padding: 3px 10px;
+      border-radius: 999px;
+    }
+
+    .next-tier-hint {
+      font-size: 11px;
+      font-weight: 600;
+      color: var(--gs-gold-light);
+      background: rgba(11, 82, 148, 0.5);
+      border: 1px dashed rgba(215, 181, 98, 0.5);
+      border-radius: 10px;
+      padding: 6px 8px;
+      width: 100%;
+      line-height: 1.3;
+    }
+
+    .next-tier-hint.hidden {
+      display: none;
+    }
+
+    /* Мини-таблица команд тренеров */
+    .leaderboard-box {
+      width: 100%;
+      background: rgba(11, 82, 148, 0.42);
+      border: 1px solid rgba(215, 181, 98, 0.35);
+      border-radius: 12px;
+      padding: 8px 10px;
+      text-align: left;
+    }
+
+    .leaderboard-box.hidden {
+      display: none;
+    }
+
+    .leaderboard-title {
+      font-size: 10px;
+      font-weight: 800;
+      text-transform: uppercase;
+      letter-spacing: 0.6px;
+      color: var(--gs-gold-light);
+      margin-bottom: 5px;
+      text-align: center;
+    }
+
+    .lb-row {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      font-size: 11.5px;
+      padding: 3px 4px;
+      border-bottom: 1px solid rgba(255, 255, 255, 0.1);
+    }
+
+    .lb-row:last-child {
+      border-bottom: none;
+    }
+
+    .lb-row.mine {
+      background: rgba(215, 181, 98, 0.18);
+      border-radius: 6px;
+      font-weight: 800;
+    }
+
+    .parent-note {
+      font-size: 11.5px;
+      font-weight: 500;
+      color: rgba(255, 255, 255, 0.9);
+      line-height: 1.35;
+      background: rgba(11, 82, 148, 0.5);
+      padding: 8px 10px;
+      border-radius: 10px;
+      border: 1px solid rgba(255, 255, 255, 0.12);
+    }
+
+    .legal-note {
+      font-size: 10px;
+      color: rgba(255, 255, 255, 0.65);
+      line-height: 1.3;
+    }
+
+    #toast {
+      position: absolute;
+      bottom: 22px;
+      left: 50%;
+      transform: translateX(-50%) translateY(20px);
+      background: var(--gs-gold);
+      color: var(--gs-blue-dark);
+      font-size: 12.5px;
+      font-weight: 800;
+      padding: 9px 18px;
+      border-radius: 999px;
+      opacity: 0;
+      pointer-events: none;
+      transition: opacity 0.25s ease, transform 0.25s ease;
+      z-index: 40;
+      box-shadow: 0 10px 25px rgba(0, 0, 0, 0.35);
+      white-space: nowrap;
+    }
+
+    #toast.show {
+      opacity: 1;
+      transform: translateX(-50%) translateY(0);
+    }
+  </style>
+</head>
+<body>
+  <div id="app-wrapper">
+    <canvas id="gameCanvas"></canvas>
+
+    <!-- Игровой HUD -->
+    <div id="hud" class="hidden">
+      <div class="hud-brand-bar">
+        <svg class="hud-logo-svg" viewBox="0 0 360 48" xmlns="http://www.w3.org/2000/svg" aria-label="GRAVITYSPORT">
+          <g fill="#FFFFFF">
+            <circle cx="24" cy="24" r="20"/>
+            <path d="M27.5 11 L32 11 L20.5 37 L16 37 Z" fill="#0B5294"/>
+            <text x="58" y="34" font-family="Arial, Helvetica, sans-serif" font-size="31" font-weight="800" letter-spacing="2">GRAVITY</text>
+            <text x="219" y="34" font-family="Arial, Helvetica, sans-serif" font-size="31" font-weight="300" letter-spacing="2.5">SPORT</text>
+          </g>
+        </svg>
+        <button class="sound-btn" id="soundToggleHud" title="Звук" aria-label="Включить или выключить звук">🔊</button>
+      </div>
+
+      <div class="hud-top-row">
+        <div class="hud-pill" id="timerPill">⏱️ <span id="timerText">45</span> с</div>
+        <div class="hud-pill tier-pill" id="liveTierPill">🎁 5%</div>
+        <div class="hud-pill score-pill">★ <span id="scoreText">0</span></div>
+      </div>
+
+      <div class="breath-wrap">
+        <span class="breath-label">🫧 Дыхание</span>
+        <div class="breath-track">
+          <div class="breath-fill" id="breathFill"></div>
+        </div>
+      </div>
+
+      <div class="badges-row">
+        <div class="rush-badge" id="rushBadge">🔥 ФИНАЛЬНЫЙ РЫВОК ×1.5</div>
+        <div class="super-badge" id="superBadge">⚡ СУПЕР-БРАСС ×2</div>
+      </div>
+    </div>
+
+    <!-- Кнопки управления для телефона -->
+    <div id="controls" class="hidden">
+      <button class="ctrl-btn" id="btnLeft" aria-label="Влево">◀</button>
+      <button class="ctrl-btn" id="btnRight" aria-label="Вправо">▶</button>
+    </div>
+
+    <!-- СТАРТОВЫЙ ЭКРАН -->
+    <div id="startScreen" class="overlay-screen">
+      <div class="brand-top-header">
+        <span class="age-badge">6+</span>
+        <span class="record-pill hidden" id="startRecordPill">🏆 Рекорд: 0</span>
+        <button class="sound-btn" id="soundToggleStart" title="Звук" aria-label="Включить или выключить звук">🔊</button>
+      </div>
+
+      <div class="card">
+        <div class="hero-logo-wrap">
+          <svg class="hero-logo-svg" viewBox="0 0 380 54" xmlns="http://www.w3.org/2000/svg" aria-label="GRAVITYSPORT">
+            <g fill="#FFFFFF">
+              <circle cx="27" cy="27" r="22"/>
+              <path d="M31 12 L36 12 L23 42 L18 42 Z" fill="#072C52"/>
+              <text x="64" y="38" font-family="Arial, Helvetica, sans-serif" font-size="33" font-weight="800" letter-spacing="2">GRAVITY</text>
+              <text x="234" y="38" font-family="Arial, Helvetica, sans-serif" font-size="33" font-weight="300" letter-spacing="2.5">SPORT</text>
+            </g>
+          </svg>
+        </div>
+
+        <h1 class="game-title">Ловец волны</h1>
+        <p class="game-subtitle">Доплыви до финиша за 45 сек, поддержи команду своего тренера и выиграй скидку до 15% или приз от спонсоров!</p>
+
+        <div class="challenge-banner hidden" id="challengeBanner"></div>
+
+        <!-- Выбор имени и команды тренера -->
+        <div class="player-setup">
+          <div class="setup-field">
+            <label for="playerNameInput">Имя для поздравления (только на вашем телефоне)</label>
+            <input type="text" id="playerNameInput" class="setup-input" maxlength="24" placeholder="Например: Максим">
+          </div>
+          <div class="setup-field">
+            <label for="trainerSelect">Команда тренера GRAVITYSPORT</label>
+            <select id="trainerSelect" class="setup-select"></select>
+          </div>
+        </div>
+
+        <div class="tips-grid">
+          <div class="tip-box">
+            <div class="tip-icon">🫧</div>
+            <div class="tip-text">Пузырьки дают дыхание</div>
+          </div>
+          <div class="tip-box">
+            <div class="tip-icon">🔥</div>
+            <div class="tip-text">Рывок на 10 последних сек</div>
+          </div>
+          <div class="tip-box">
+            <div class="tip-icon">🛟</div>
+            <div class="tip-text">Без столкновений — 15%!</div>
+          </div>
+        </div>
+
+        <button class="primary-btn" id="startBtn">ПЛЫТЬ</button>
+        <div class="legal-note">Управление: свайпы, тапы по краям, кнопки ◀ ▶ или A / D.</div>
+      </div>
+    </div>
+
+    <!-- ФИНАЛЬНЫЙ ЭКРАН -->
+    <div id="endScreen" class="overlay-screen hidden">
+      <div class="card">
+        <div class="hero-logo-wrap">
+          <svg class="hero-logo-svg" style="max-width:200px;" viewBox="0 0 380 54" xmlns="http://www.w3.org/2000/svg" aria-label="GRAVITYSPORT">
+            <g fill="#FFFFFF">
+              <circle cx="27" cy="27" r="22"/>
+              <path d="M31 12 L36 12 L23 42 L18 42 Z" fill="#072C52"/>
+              <text x="64" y="38" font-family="Arial, Helvetica, sans-serif" font-size="33" font-weight="800" letter-spacing="2">GRAVITY</text>
+              <text x="234" y="38" font-family="Arial, Helvetica, sans-serif" font-size="33" font-weight="300" letter-spacing="2.5">SPORT</text>
+            </g>
+          </svg>
+        </div>
+
+        <h2 class="game-title" id="endTitle" style="font-size:20px;">Финиш! Отличный заплыв!</h2>
+        <div class="new-record-ribbon hidden" id="newRecordRibbon">🏆 НОВЫЙ ЛИЧНЫЙ РЕКОРД!</div>
+
+        <!-- Спонсорский приз (показывается, если сервер выдал редкий приз) -->
+        <div class="sponsor-prize-box hidden" id="sponsorPrizeBox">
+          <span class="sponsor-prize-tag">🎁 Редкий приз от спонсоров!</span>
+          <span class="sponsor-prize-name" id="sponsorPrizeName">Фирменный приз</span>
+        </div>
+
+        <div class="discount-hero">
+          <div class="discount-badge" id="discountBadge">СКИДКА 5%</div>
+          <div class="rank-meta-row">
+            <div class="rank-badge" id="rankBadge">Бронзовый заплыв</div>
+            <div class="trainer-chip" id="endTrainerChip">Команда: Гость</div>
+          </div>
+          <div class="next-tier-hint" id="nextTierHint"></div>
+        </div>
+
+        <div class="stats-row">
+          <div class="stat-card">
+            <div class="stat-val" id="finalScore">0</div>
+            <div class="stat-lbl">Очки</div>
+          </div>
+          <div class="stat-card">
+            <div class="stat-val" id="finalBest">0</div>
+            <div class="stat-lbl">Рекорд</div>
+          </div>
+          <div class="stat-card">
+            <div class="stat-val" id="finalMedals">0</div>
+            <div class="stat-lbl">Медали</div>
+          </div>
+        </div>
+
+        <div class="promo-box">
+          <span class="promo-label" id="promoLabel">Код на скидку (действует сегодня)</span>
+          <span class="promo-code" id="promoCode">SWIM5-0000</span>
+          <span class="promo-date" id="promoDate"></span>
+        </div>
+
+        <!-- Рейтинг команд тренеров (подгружается из Google Таблицы, если указан API_URL) -->
+        <div class="leaderboard-box hidden" id="leaderboardBox">
+          <div class="leaderboard-title">🏆 Топ команд тренеров GRAVITYSPORT</div>
+          <div id="leaderboardList"></div>
+        </div>
+
+        <p class="parent-note">
+          Покажи экран администратору на ресепшене Gravity Sport!
+          <br>
+          <span style="display:inline-block;margin-top:3px;font-size:10.5px;color:rgba(255,255,255,0.78);">
+            Код действует в день получения и не суммируется со спецпредложениями. Подробности на ресепшене. 6+
+          </span>
+        </p>
+
+        <div class="btn-row">
+          <button class="secondary-btn" id="copyBtn">📋 Код</button>
+          <button class="secondary-btn" id="shareBtn">📣 Вызвать друга</button>
+        </div>
+        <button class="primary-btn" id="restartBtn">ПЛЫТЬ ЕЩЁ РАЗ</button>
+      </div>
+    </div>
+
+    <div id="toast">Скопировано!</div>
+  </div>
+
+  <script>
+    (() => {
+      'use strict';
+
+      // =====================================================================
+      // НАСТРОЙКИ ИГРЫ (МЕНЯЙТЕ ЗДЕСЬ ПРИ ПОДКЛЮЧЕНИИ GOOGLE ТАБЛИЦЫ)
+      // =====================================================================
+      const GAME_CONFIG = {
+        // Вставьте сюда URL опубликованного веб-приложения Google Apps Script
+        // (пока пусто '' — игра работает полностью автономно с локальным рекордом)
+        apiUrl: 'https://script.google.com/macros/s/AKfycbws7PXPwjrMFJ1R_HCYqboeBK93OEmk1iZ52eUipA8uc3J8zvQ0slkGlSv3IX2fjnX6/exec',
+
+        // Тренеры бассейна GRAVITYSPORT (отсортированы по размеру базы)
+        trainers: [
+          'Попова Юлия',
+          'Побуцкая Наталья',
+          'Лебедев Юрий',
+          'Осанова София',
+          'Мысь Андрей',
+          'Семенченко Вадим',
+          'Никулина Татьяна',
+          'Муминов Диор',
+          'Кокорев Александр',
+          'Великонивцев Михаил',
+          'Егорова Кристина',
+          'Купцова Екатерина',
+          'Пока без тренера / Гость'
+        ],
+
+        // Ступени скидок (мягкая защита от фарма: для 15% нужен финиш и <= 1 столкновение)
+        tiers: [
+          { min: 0,    discount: 5,  rank: 'Бронзовый заплыв',  maxHits: 99, needFinish: false },
+          { min: 300,  discount: 7,  rank: 'Уверенный старт',   maxHits: 99, needFinish: false },
+          { min: 600,  discount: 10, rank: 'Серебряный заплыв', maxHits: 99, needFinish: false },
+          { min: 950,  discount: 12, rank: 'Золотой заплыв',    maxHits: 3,  needFinish: true  },
+          { min: 1350, discount: 15, rank: 'Чемпион волны',     maxHits: 1,  needFinish: true  }
+        ]
+      };
+
+      const BRAND = {
+        blue: '#0B5294',
+        blueDark: '#072C52',
+        gold: '#D7B562',
+        goldLight: '#E8CF8E',
+        goldDark: '#B08E3B',
+        pool: '#1496A8',
+        poolDark: '#0D6E7E',
+        white: '#FFFFFF',
+        rush: '#FF6B35'
+      };
+
+      // =====================================================================
+      // DOM-ЭЛЕМЕНТЫ
+      // =====================================================================
+      const canvas = document.getElementById('gameCanvas');
+      const ctx = canvas.getContext('2d');
+      const appWrapper = document.getElementById('app-wrapper');
+
+      const hud = document.getElementById('hud');
+      const controls = document.getElementById('controls');
+      const startScreen = document.getElementById('startScreen');
+      const endScreen = document.getElementById('endScreen');
+
+      const timerPill = document.getElementById('timerPill');
+      const timerText = document.getElementById('timerText');
+      const liveTierPill = document.getElementById('liveTierPill');
+      const scoreText = document.getElementById('scoreText');
+      const breathFill = document.getElementById('breathFill');
+      const superBadge = document.getElementById('superBadge');
+      const rushBadge = document.getElementById('rushBadge');
+
+      const startRecordPill = document.getElementById('startRecordPill');
+      const challengeBanner = document.getElementById('challengeBanner');
+      const playerNameInput = document.getElementById('playerNameInput');
+      const trainerSelect = document.getElementById('trainerSelect');
+
+      const endTitle = document.getElementById('endTitle');
+      const newRecordRibbon = document.getElementById('newRecordRibbon');
+      const sponsorPrizeBox = document.getElementById('sponsorPrizeBox');
+      const sponsorPrizeName = document.getElementById('sponsorPrizeName');
+      const discountBadge = document.getElementById('discountBadge');
+      const rankBadge = document.getElementById('rankBadge');
+      const endTrainerChip = document.getElementById('endTrainerChip');
+      const nextTierHint = document.getElementById('nextTierHint');
+      const finalScore = document.getElementById('finalScore');
+      const finalBest = document.getElementById('finalBest');
+      const finalMedals = document.getElementById('finalMedals');
+      const promoLabel = document.getElementById('promoLabel');
+      const promoCodeEl = document.getElementById('promoCode');
+      const promoDateEl = document.getElementById('promoDate');
+      const leaderboardBox = document.getElementById('leaderboardBox');
+      const leaderboardList = document.getElementById('leaderboardList');
+      const toastEl = document.getElementById('toast');
+
+      const startBtn = document.getElementById('startBtn');
+      const restartBtn = document.getElementById('restartBtn');
+      const copyBtn = document.getElementById('copyBtn');
+      const shareBtn = document.getElementById('shareBtn');
+      const btnLeft = document.getElementById('btnLeft');
+      const btnRight = document.getElementById('btnRight');
+      const soundToggleHud = document.getElementById('soundToggleHud');
+      const soundToggleStart = document.getElementById('soundToggleStart');
+
+      // =====================================================================
+      // TELEGRAM MINI APP + ПРОФИЛЬ + ВЫЗОВ ДРУГА + ЛОКАЛЬНЫЙ РЕКОРД
+      // =====================================================================
+      // Разворачиваем на весь экран, если открыто в Telegram Mini App (данные аккаунта не читаем)
+      try {
+        if (window.Telegram && window.Telegram.WebApp) {
+          window.Telegram.WebApp.ready();
+          window.Telegram.WebApp.expand();
+        }
+      } catch (e) {}
+
+      // Заполнение списка тренеров
+      GAME_CONFIG.trainers.forEach((tr) => {
+        const opt = document.createElement('option');
+        opt.value = tr;
+        opt.textContent = tr;
+        trainerSelect.appendChild(opt);
+      });
+
+      // Восстановление сохранённых данных игрока
+      const savedName = localStorage.getItem('gs_player_name');
+      if (savedName) playerNameInput.value = savedName;
+
+      const savedTrainer = localStorage.getItem('gs_player_trainer');
+      if (savedTrainer && GAME_CONFIG.trainers.includes(savedTrainer)) {
+        trainerSelect.value = savedTrainer;
+      }
+
+      // Проверка ссылки-вызова (?from=Максим&score=850&trainer=Попова Юлия)
+      const urlParams = new URLSearchParams(window.location.search);
+      const challengeFrom = (urlParams.get('from') || '').trim();
+      const challengeScore = parseInt(urlParams.get('score') || '0', 10);
+      const challengeTrainer = (urlParams.get('trainer') || '').trim();
+      if (challengeTrainer && !savedTrainer && GAME_CONFIG.trainers.includes(challengeTrainer)) {
+        trainerSelect.value = challengeTrainer;
+      }
+      if (challengeFrom && challengeScore > 0) {
+        challengeBanner.textContent = `🔥 Вызов от ${challengeFrom}: ${challengeScore} очков! Сможешь обогнать?`;
+        challengeBanner.classList.remove('hidden');
+      }
+
+      function getBestScore() {
+        return parseInt(localStorage.getItem('gs_best_score') || '0', 10) || 0;
+      }
+
+      function updateStartRecordUI() {
+        const best = getBestScore();
+        if (best > 0) {
+          startRecordPill.textContent = `🏆 Рекорд: ${best}`;
+          startRecordPill.classList.remove('hidden');
+        }
+      }
+      updateStartRecordUI();
+
+      function getTodayKey() {
+        const d = new Date();
+        const dd = String(d.getDate()).padStart(2, '0');
+        const mm = String(d.getMonth() + 1).padStart(2, '0');
+        const yyyy = d.getFullYear();
+        return { key: `${yyyy}-${mm}-${dd}`, display: `${dd}.${mm}.${yyyy}` };
+      }
+
+      function getOrUpdateDailyPromo(discount) {
+        const today = getTodayKey();
+        const storageKey = `gs_daily_promo_${today.key}`;
+        let saved = null;
+        try {
+          saved = JSON.parse(localStorage.getItem(storageKey) || 'null');
+        } catch (e) {}
+
+        // Мягкая защита от фарма: один и тот же код на день; обновляется ТОЛЬКО если выбита скидка выше
+        if (saved && saved.discount >= discount && saved.code) {
+          return { code: saved.code, discount: saved.discount, reusedHigher: saved.discount > discount, dateDisplay: today.display };
+        }
+        const randNum = Math.floor(1000 + Math.random() * 9000);
+        const newCode = `SWIM${discount}-${randNum}`;
+        try {
+          localStorage.setItem(storageKey, JSON.stringify({ code: newCode, discount }));
+        } catch (e) {}
+        return { code: newCode, discount, reusedHigher: false, dateDisplay: today.display };
+      }
+
+      function vibrate(pattern) {
+        try {
+          if (navigator.vibrate) navigator.vibrate(pattern);
+        } catch (e) {}
+      }
+
+      // =====================================================================
+      // ЗВУКОВОЙ ДВИЖОК (Web Audio API)
+      // =====================================================================
+      let audioCtx = null;
+      let soundEnabled = true;
+
+      function ensureAudio() {
+        if (!audioCtx) {
+          const AudioContextClass = window.AudioContext || window.webkitAudioContext;
+          if (AudioContextClass) audioCtx = new AudioContextClass();
+        }
+        if (audioCtx && audioCtx.state === 'suspended') {
+          audioCtx.resume().catch(() => {});
+        }
+      }
+
+      function toggleSound() {
+        soundEnabled = !soundEnabled;
+        const icon = soundEnabled ? '🔊' : '🔇';
+        soundToggleHud.textContent = icon;
+        soundToggleStart.textContent = icon;
+        if (soundEnabled) {
+          ensureAudio();
+          playBubbleSound();
+        }
+      }
+
+      function playBubbleSound() {
+        if (!soundEnabled || !audioCtx) return;
+        const now = audioCtx.currentTime;
+        const osc = audioCtx.createOscillator();
+        const gain = audioCtx.createGain();
+        osc.type = 'sine';
+        osc.frequency.setValueAtTime(360, now);
+        osc.frequency.exponentialRampToValueAtTime(780, now + 0.11);
+        gain.gain.setValueAtTime(0.13, now);
+        gain.gain.exponentialRampToValueAtTime(0.001, now + 0.12);
+        osc.connect(gain);
+        gain.connect(audioCtx.destination);
+        osc.start(now);
+        osc.stop(now + 0.13);
+      }
+
+      function playMedalSound() {
+        if (!soundEnabled || !audioCtx) return;
+        const now = audioCtx.currentTime;
+        [587.33, 880, 1174.66].forEach((freq, i) => {
+          const osc = audioCtx.createOscillator();
+          const gain = audioCtx.createGain();
+          osc.type = 'triangle';
+          osc.frequency.setValueAtTime(freq, now + i * 0.055);
+          gain.gain.setValueAtTime(0.12, now + i * 0.055);
+          gain.gain.exponentialRampToValueAtTime(0.001, now + i * 0.055 + 0.22);
+          osc.connect(gain);
+          gain.connect(audioCtx.destination);
+          osc.start(now + i * 0.055);
+          osc.stop(now + i * 0.055 + 0.24);
+        });
+      }
+
+      function playBoostSound() {
+        if (!soundEnabled || !audioCtx) return;
+        const now = audioCtx.currentTime;
+        const osc = audioCtx.createOscillator();
+        const gain = audioCtx.createGain();
+        osc.type = 'sawtooth';
+        osc.frequency.setValueAtTime(220, now);
+        osc.frequency.exponentialRampToValueAtTime(880, now + 0.28);
+        gain.gain.setValueAtTime(0.06, now);
+        gain.gain.exponentialRampToValueAtTime(0.001, now + 0.3);
+        osc.connect(gain);
+        gain.connect(audioCtx.destination);
+        osc.start(now);
+        osc.stop(now + 0.32);
+      }
+
+      function playRushSound() {
+        if (!soundEnabled || !audioCtx) return;
+        const now = audioCtx.currentTime;
+        [440, 554.37, 659.25, 880].forEach((freq, i) => {
+          const osc = audioCtx.createOscillator();
+          const gain = audioCtx.createGain();
+          osc.type = 'square';
+          osc.frequency.setValueAtTime(freq, now + i * 0.07);
+          gain.gain.setValueAtTime(0.07, now + i * 0.07);
+          gain.gain.exponentialRampToValueAtTime(0.001, now + i * 0.07 + 0.2);
+          osc.connect(gain);
+          gain.connect(audioCtx.destination);
+          osc.start(now + i * 0.07);
+          osc.stop(now + i * 0.07 + 0.22);
+        });
+      }
+
+      function playSplashHitSound() {
+        if (!soundEnabled || !audioCtx) return;
+        const now = audioCtx.currentTime;
+        const osc = audioCtx.createOscillator();
+        const gain = audioCtx.createGain();
+        osc.type = 'sine';
+        osc.frequency.setValueAtTime(160, now);
+        osc.frequency.exponentialRampToValueAtTime(52, now + 0.18);
+        gain.gain.setValueAtTime(0.22, now);
+        gain.gain.exponentialRampToValueAtTime(0.001, now + 0.2);
+        osc.connect(gain);
+        gain.connect(audioCtx.destination);
+        osc.start(now);
+        osc.stop(now + 0.21);
+      }
+
+      function playFinishFanfare() {
+        if (!soundEnabled || !audioCtx) return;
+        const now = audioCtx.currentTime;
+        [523.25, 659.25, 783.99, 1046.5].forEach((freq, i) => {
+          const osc = audioCtx.createOscillator();
+          const gain = audioCtx.createGain();
+          osc.type = 'triangle';
+          osc.frequency.setValueAtTime(freq, now + i * 0.1);
+          gain.gain.setValueAtTime(0.14, now + i * 0.1);
+          gain.gain.exponentialRampToValueAtTime(0.001, now + i * 0.1 + 0.45);
+          osc.connect(gain);
+          gain.connect(audioCtx.destination);
+          osc.start(now + i * 0.1);
+          osc.stop(now + i * 0.1 + 0.46);
+        });
+      }
+
+      // =====================================================================
+      // РАЗМЕРЫ И АДАПТИВНОСТЬ CANVAS
+      // =====================================================================
+      let viewW = 400;
+      let viewH = 700;
+      let poolLeft = 24;
+      let poolRight = 376;
+      let laneWidth = 117;
+
+      function resizeCanvas() {
+        const rect = appWrapper.getBoundingClientRect();
+        const dpr = Math.min(window.devicePixelRatio || 1, 2);
+        viewW = rect.width;
+        viewH = rect.height;
+        canvas.width = Math.floor(viewW * dpr);
+        canvas.height = Math.floor(viewH * dpr);
+        ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+
+        const margin = Math.max(18, viewW * 0.055);
+        poolLeft = margin;
+        poolRight = viewW - margin;
+        laneWidth = (poolRight - poolLeft) / 3;
+      }
+
+      function getLaneCenterX(laneIndex) {
+        return poolLeft + laneWidth * laneIndex + laneWidth * 0.5;
+      }
+
+      // =====================================================================
+      // СОСТОЯНИЕ ИГРЫ
+      // =====================================================================
+      const GAME_DURATION = 45;
+      const FINAL_RUSH_TIME = 10;
+      let state = 'start';
+
+      let score = 0;
+      let medalsCollected = 0;
+      let bubblesCollected = 0;
+      let collisionsCount = 0;
+      let breath = 100;
+      let timeLeft = GAME_DURATION;
+      let elapsedTime = 0;
+      let rushActive = false;
+
+      let baseSpeed = 245;
+      let currentSpeed = 245;
+      let speedBoostTimer = 0;
+      let superModeTimer = 0;
+      let hitSlowTimer = 0;
+      let shakeTimer = 0;
+      let invulnTimer = 0;
+
+      let scrollOffset = 0;
+      let spawnTimer = 0;
+      let rippleTimer = 0;
+      let finishWallY = -200;
+
+      const player = {
+        lane: 1,
+        x: 0,
+        y: 0,
+        targetX: 0,
+        swimPhase: 0,
+        tilt: 0
+      };
+
+      let objects = [];
+      let particles = [];
+      let ripples = [];
+      let wakeTrail = [];
+      let confetti = [];
+      let floatingTexts = [];
+      let currentPromoCode = '';
+      let currentPlayerName = '';
+      let currentTrainer = '';
+      let prevCycle = 0;
+
+      const glints = Array.from({ length: 24 }, () => ({
+        x: Math.random(),
+        y: Math.random(),
+        r: 4 + Math.random() * 11,
+        speed: 0.4 + Math.random() * 0.65,
+        phase: Math.random() * Math.PI * 2
+      }));
+
+      // =====================================================================
+      // РАСЧЁТ РЕЙТИНГА И СТУПЕНИ СКИДКИ (В РЕАЛЬНОМ ВРЕМЕНИ И НА ФИНИШЕ)
+      // =====================================================================
+      function computeRating(completedFlag) {
+        return (
+          Math.floor(score) +
+          medalsCollected * 35 +
+          bubblesCollected * 10 +
+          Math.round(breath * 1.2) -
+          collisionsCount * 35 +
+          (completedFlag ? 100 : 0)
+        );
+      }
+
+      function resolveTier(rating, completedFlag) {
+        const tiers = GAME_CONFIG.tiers;
+        let idx = 0;
+        let blockedByHits = false;
+        for (let i = 0; i < tiers.length; i++) {
+          const t = tiers[i];
+          const okScore = rating >= t.min;
+          const okFinish = !t.needFinish || completedFlag;
+          const okHits = collisionsCount <= t.maxHits;
+          if (okScore && okFinish && okHits) {
+            idx = i;
+          } else if (okScore && okFinish && !okHits) {
+            blockedByHits = true;
+          }
+        }
+        return { tierIndex: idx, tier: tiers[idx], blockedByHits };
+      }
+
+      // =====================================================================
+      // УПРАВЛЕНИЕ
+      // =====================================================================
+      function moveLane(dir) {
+        if (state !== 'playing') return;
+        const next = Math.max(0, Math.min(2, player.lane + dir));
+        if (next !== player.lane) {
+          player.lane = next;
+          player.targetX = getLaneCenterX(player.lane);
+          player.tilt = dir * 0.3;
+          spawnSplash(player.x, player.y + 12, 6, 'rgba(255,255,255,0.9)');
+        }
+      }
+
+      window.addEventListener('keydown', (e) => {
+        if (document.activeElement === playerNameInput || document.activeElement === trainerSelect) return;
+        if (e.key === 'ArrowLeft' || e.key === 'a' || e.key === 'A' || e.key === 'ф' || e.key === 'Ф') {
+          moveLane(-1);
+        } else if (e.key === 'ArrowRight' || e.key === 'd' || e.key === 'D' || e.key === 'в' || e.key === 'В') {
+          moveLane(1);
+        } else if (e.key === ' ' && state === 'start') {
+          e.preventDefault();
+          startGame();
+        }
+      });
+
+      btnLeft.addEventListener('click', (e) => { e.stopPropagation(); ensureAudio(); moveLane(-1); });
+      btnRight.addEventListener('click', (e) => { e.stopPropagation(); ensureAudio(); moveLane(1); });
+
+      let touchStartX = 0;
+      let touchStartY = 0;
+      let touchMoved = false;
+
+      canvas.addEventListener('touchstart', (e) => {
+        if (state !== 'playing') return;
+        ensureAudio();
+        const t = e.touches[0];
+        touchStartX = t.clientX;
+        touchStartY = t.clientY;
+        touchMoved = false;
+      }, { passive: true });
+
+      canvas.addEventListener('touchmove', (e) => {
+        if (state !== 'playing' || touchMoved) return;
+        const t = e.touches[0];
+        const dx = t.clientX - touchStartX;
+        const dy = t.clientY - touchStartY;
+        if (Math.abs(dx) > 26 && Math.abs(dx) > Math.abs(dy)) {
+          moveLane(dx > 0 ? 1 : -1);
+          touchMoved = true;
+        }
+      }, { passive: true });
+
+      canvas.addEventListener('touchend', (e) => {
+        if (state !== 'playing' || touchMoved) return;
+        const t = e.changedTouches[0];
+        const rect = canvas.getBoundingClientRect();
+        const relX = t.clientX - rect.left;
+        if (relX < rect.width * 0.48) moveLane(-1);
+        else if (relX > rect.width * 0.52) moveLane(1);
+      }, { passive: true });
+
+      canvas.addEventListener('mousedown', (e) => {
+        if (state !== 'playing') return;
+        ensureAudio();
+        const rect = canvas.getBoundingClientRect();
+        const relX = e.clientX - rect.left;
+        if (relX < rect.width * 0.48) moveLane(-1);
+        else if (relX > rect.width * 0.52) moveLane(1);
+      });
+
+      soundToggleHud.addEventListener('click', toggleSound);
+      soundToggleStart.addEventListener('click', toggleSound);
+      startBtn.addEventListener('click', () => { ensureAudio(); startGame(); });
+      restartBtn.addEventListener('click', () => { ensureAudio(); startGame(); });
+      copyBtn.addEventListener('click', copyPromoCode);
+      shareBtn.addEventListener('click', shareChallenge);
+
+      // =====================================================================
+      // СТАРТ И ФИНИШ
+      // =====================================================================
+      function startGame() {
+        currentPlayerName = (playerNameInput.value || '').trim();
+        currentTrainer = trainerSelect.value || 'Пока без тренера / Гость';
+        try {
+          if (currentPlayerName) localStorage.setItem('gs_player_name', currentPlayerName);
+          localStorage.setItem('gs_player_trainer', currentTrainer);
+        } catch (e) {}
+
+        resizeCanvas();
+        state = 'playing';
+        score = 0;
+        medalsCollected = 0;
+        bubblesCollected = 0;
+        collisionsCount = 0;
+        breath = 100;
+        timeLeft = GAME_DURATION;
+        elapsedTime = 0;
+        rushActive = false;
+        baseSpeed = 245;
+        currentSpeed = 245;
+        speedBoostTimer = 0;
+        superModeTimer = 0;
+        hitSlowTimer = 0;
+        shakeTimer = 0;
+        invulnTimer = 0;
+        spawnTimer = 0.35;
+        rippleTimer = 0;
+        finishWallY = -220;
+        objects = [];
+        particles = [];
+        ripples = [];
+        wakeTrail = [];
+        confetti = [];
+        floatingTexts = [];
+        prevCycle = 0;
+
+        player.lane = 1;
+        player.x = getLaneCenterX(1);
+        player.targetX = player.x;
+        player.y = viewH * 0.72;
+        player.tilt = 0;
+
+        startScreen.classList.add('hidden');
+        endScreen.classList.add('hidden');
+        hud.classList.remove('hidden');
+        controls.classList.remove('hidden');
+        timerPill.classList.remove('rush-timer');
+        rushBadge.classList.remove('active');
+        updateHUD();
+      }
+
+      async function finishGame(completed) {
+        state = 'finished';
+        hud.classList.add('hidden');
+        controls.classList.add('hidden');
+        playFinishFanfare();
+        vibrate([40, 30, 60]);
+
+        const finalScoreNum = Math.floor(score);
+        const prevBest = getBestScore();
+        const isNewRecord = finalScoreNum > prevBest && finalScoreNum > 0;
+        const bestScoreNow = Math.max(prevBest, finalScoreNum);
+        if (isNewRecord) {
+          try { localStorage.setItem('gs_best_score', String(bestScoreNow)); } catch (e) {}
+          newRecordRibbon.classList.remove('hidden');
+          updateStartRecordUI();
+        } else {
+          newRecordRibbon.classList.add('hidden');
+        }
+
+        const displayName = currentPlayerName ? `${currentPlayerName}, ` : '';
+        endTitle.textContent = completed
+          ? `${displayName}финиш! Отличный заплыв!`
+          : `${displayName}заплыв окончен!`;
+
+        finalScore.textContent = String(finalScoreNum);
+        finalBest.textContent = String(bestScoreNow);
+        finalMedals.textContent = String(medalsCollected);
+        endTrainerChip.textContent = `Команда: ${currentTrainer}`;
+
+        const rating = computeRating(completed);
+        const { tierIndex, tier: earned, blockedByHits } = resolveTier(rating, completed);
+
+        // Мягкая защита от фарма: сохраняем лучший код дня
+        const daily = getOrUpdateDailyPromo(earned.discount);
+        currentPromoCode = daily.code;
+
+        discountBadge.textContent = `СКИДКА ${daily.discount}%`;
+        rankBadge.textContent = earned.rank;
+        promoLabel.textContent = daily.reusedHigher
+          ? `Твой лучший код на сегодня (${daily.discount}%)`
+          : 'Одноразовый код (действует сегодня)';
+        promoCodeEl.textContent = currentPromoCode;
+        promoDateEl.textContent = `Действует только: ${daily.dateDisplay}`;
+
+        // Подсказка до следующего уровня
+        const tiers = GAME_CONFIG.tiers;
+        if (blockedByHits) {
+          nextTierHint.textContent = `Очков хватило на скидку выше, но было ${collisionsCount} столкн. Проплыви аккуратнее (≤1 столкн.) ради 15%!`;
+          nextTierHint.classList.remove('hidden');
+        } else if (tierIndex < tiers.length - 1) {
+          const nextTier = tiers[tierIndex + 1];
+          const needed = Math.max(1, nextTier.min - rating);
+          nextTierHint.textContent = `Ещё ${needed} баллов до скидки ${nextTier.discount}% — попробуй обойти все буйки!`;
+          nextTierHint.classList.remove('hidden');
+        } else {
+          nextTierHint.textContent = 'Максимальная скидка 15% твоя! Настоящий чемпион GRAVITYSPORT!';
+          nextTierHint.classList.remove('hidden');
+        }
+
+        // Сброс серверных блоков перед запросом
+        sponsorPrizeBox.classList.add('hidden');
+        leaderboardBox.classList.add('hidden');
+        endScreen.classList.remove('hidden');
+
+        // Если подключён бэкенд Google Sheets — отправляем результат, тянем топ тренеров и проверяем спонсорский приз
+        // Отправляем строго обезличенную статистику (без имени и ID пользователя)
+        if (GAME_CONFIG.apiUrl) {
+          await syncWithGoogleSheets({
+            trainer: currentTrainer,
+            score: finalScoreNum,
+            rating,
+            medals: medalsCollected,
+            collisions: collisionsCount,
+            completed,
+            discount: daily.discount,
+            promoCode: currentPromoCode,
+            date: daily.dateDisplay
+          });
+        }
+      }
+
+      async function syncWithGoogleSheets(payload) {
+        try {
+          const res = await fetch(GAME_CONFIG.apiUrl, {
+            method: 'POST',
+            headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+            body: JSON.stringify(payload)
+          });
+          if (!res.ok) return;
+          const data = await res.json();
+
+          // 1. Если сервер строго списал и выдал ограниченный спонсорский приз
+          if (data && data.sponsorPrize && data.sponsorPrize.name && data.sponsorPrize.code) {
+            sponsorPrizeName.textContent = data.sponsorPrize.name;
+            sponsorPrizeBox.classList.remove('hidden');
+            currentPromoCode = data.sponsorPrize.code;
+            promoLabel.textContent = 'Уникальный код на приз от спонсора';
+            promoCodeEl.textContent = currentPromoCode;
+            discountBadge.textContent = `🎁 ПРИЗ + СКИДКА ${payload.discount}%`;
+          }
+
+          // 2. Общий рейтинг команд тренеров
+          if (data && Array.isArray(data.teamLeaderboard) && data.teamLeaderboard.length > 0) {
+            leaderboardList.innerHTML = '';
+            const medals = ['🥇', '🥈', '🥉'];
+            data.teamLeaderboard.slice(0, 5).forEach((item, idx) => {
+              const row = document.createElement('div');
+              row.className = 'lb-row' + (item.trainer === currentTrainer ? ' mine' : '');
+              const place = medals[idx] || `${idx + 1}.`;
+              row.innerHTML = `<span>${place} ${escapeHtml(item.trainer)}</span><span>${item.totalScore} ★ (${item.swims})</span>`;
+              leaderboardList.appendChild(row);
+            });
+            leaderboardBox.classList.remove('hidden');
+          }
+        } catch (err) {
+          // В случае проблем со связью игра спокойно работает на локальном коде
+        }
+      }
+
+      function escapeHtml(str) {
+        return String(str)
+          .replace(/&/g, '&amp;')
+          .replace(/</g, '&lt;')
+          .replace(/>/g, '&gt;')
+          .replace(/"/g, '&quot;');
+      }
+
+      function showToast(msg) {
+        toastEl.textContent = msg;
+        toastEl.classList.add('show');
+        setTimeout(() => toastEl.classList.remove('show'), 2000);
+      }
+
+      function copyPromoCode() {
+        if (!currentPromoCode) return;
+        const done = () => showToast('Код скопирован!');
+        try {
+          if (navigator.clipboard && navigator.clipboard.writeText) {
+            navigator.clipboard.writeText(currentPromoCode).then(done).catch(() => fallbackCopy(currentPromoCode, done));
+          } else {
+            fallbackCopy(currentPromoCode, done);
+          }
+        } catch (err) {
+          fallbackCopy(currentPromoCode, done);
+        }
+      }
+
+      function shareChallenge() {
+        const scoreVal = Math.floor(score);
+        const nameVal = currentPlayerName || 'Я';
+        const baseUrl = window.location.origin + window.location.pathname;
+        const params = new URLSearchParams();
+        if (currentPlayerName) params.set('from', currentPlayerName);
+        else params.set('from', 'Друг');
+        params.set('score', String(scoreVal));
+        if (currentTrainer && currentTrainer !== 'Пока без тренера / Гость') {
+          params.set('trainer', currentTrainer);
+        }
+        const shareUrl = `${baseUrl}?${params.toString()}`;
+        const shareText = `${nameVal} проплыл(а) в «Ловце волны» от GRAVITYSPORT на ${scoreVal} очков (команда: ${currentTrainer})! Сможешь обогнать и выиграть скидку до 15%?`;
+
+        if (navigator.share) {
+          navigator.share({
+            title: 'Ловец волны — GRAVITYSPORT',
+            text: shareText,
+            url: shareUrl
+          }).catch(() => {});
+        } else {
+          const fullText = `${shareText}\n${shareUrl}`;
+          if (navigator.clipboard && navigator.clipboard.writeText) {
+            navigator.clipboard.writeText(fullText)
+              .then(() => showToast('Ссылка-вызов скопирована!'))
+              .catch(() => fallbackCopy(fullText, () => showToast('Ссылка-вызов скопирована!')));
+          } else {
+            fallbackCopy(fullText, () => showToast('Ссылка-вызов скопирована!'));
+          }
+        }
+      }
+
+      function fallbackCopy(text, callback) {
+        const ta = document.createElement('textarea');
+        ta.value = text;
+        ta.style.position = 'fixed';
+        ta.style.opacity = '0';
+        document.body.appendChild(ta);
+        ta.focus();
+        ta.select();
+        try { document.execCommand('copy'); } catch (e) {}
+        document.body.removeChild(ta);
+        callback();
+      }
+
+      // =====================================================================
+      // СПАВН ОБЪЕКТОВ (С ФИНАЛЬНЫМ РЫВКОМ НА ПОСЛЕДНИХ 10 СЕКУНДАХ)
+      // =====================================================================
+      function spawnWave() {
+        const lanes = [0, 1, 2];
+        const obstacleLane = lanes[Math.floor(Math.random() * 3)];
+        const r = Math.random();
+
+        if (r < (rushActive ? 0.72 : 0.65)) {
+          const obsTypes = ['buoy', 'ring', 'wave'];
+          const obsType = obsTypes[Math.floor(Math.random() * obsTypes.length)];
+          objects.push({
+            type: obsType,
+            lane: obstacleLane,
+            x: getLaneCenterX(obstacleLane),
+            y: -60,
+            radius: obsType === 'wave' ? 28 : 25,
+            collected: false,
+            phase: Math.random() * Math.PI * 2
+          });
+        }
+
+        const freeLanes = lanes.filter((l) => l !== obstacleLane || r >= (rushActive ? 0.72 : 0.65));
+        const rewardLane = freeLanes[Math.floor(Math.random() * freeLanes.length)];
+        const rewardRoll = Math.random();
+
+        // В финальном рывке чаще выпадают серии из 2 золотых медалей подряд!
+        if (rushActive && rewardRoll < 0.52) {
+          for (let k = 0; k < 2; k++) {
+            objects.push({
+              type: 'medal',
+              lane: rewardLane,
+              x: getLaneCenterX(rewardLane),
+              y: -60 - k * 58,
+              radius: 22,
+              collected: false,
+              phase: Math.random() * Math.PI * 2
+            });
+          }
+        } else if (rewardRoll < 0.44) {
+          objects.push({
+            type: 'bubble',
+            lane: rewardLane,
+            x: getLaneCenterX(rewardLane),
+            y: -60,
+            radius: 21,
+            collected: false,
+            phase: Math.random() * Math.PI * 2
+          });
+        } else if (rewardRoll < 0.78) {
+          objects.push({
+            type: 'medal',
+            lane: rewardLane,
+            x: getLaneCenterX(rewardLane),
+            y: -60,
+            radius: 22,
+            collected: false,
+            phase: Math.random() * Math.PI * 2
+          });
+        } else {
+          objects.push({
+            type: 'boost',
+            lane: rewardLane,
+            x: getLaneCenterX(rewardLane),
+            y: -80,
+            width: laneWidth * 0.64,
+            height: 82,
+            collected: false,
+            phase: 0
+          });
+        }
+      }
+
+      // =====================================================================
+      // ЧАСТИЦЫ, ВОЛНЫ И ВСПЛЫВАЮЩИЙ ТЕКСТ
+      // =====================================================================
+      function spawnSplash(x, y, count, color = 'rgba(255,255,255,0.9)') {
+        for (let i = 0; i < count; i++) {
+          const angle = Math.random() * Math.PI * 2;
+          const spd = 45 + Math.random() * 110;
+          particles.push({
+            x, y,
+            vx: Math.cos(angle) * spd,
+            vy: Math.sin(angle) * spd,
+            r: 2.5 + Math.random() * 4,
+            grow: false,
+            alpha: 0.95,
+            life: 0.35 + Math.random() * 0.3,
+            maxLife: 0.65,
+            color
+          });
+        }
+      }
+
+      function addRipple(x, y, maxR, color = 'rgba(255,255,255,0.65)', lineWidth = 2) {
+        ripples.push({ x, y, r: 8, maxR, alpha: 0.85, color, lineWidth });
+      }
+
+      function spawnConfettiBurst(x, y, count) {
+        const colors = [BRAND.gold, BRAND.goldLight, BRAND.white, '#38bdf8', BRAND.rush];
+        for (let i = 0; i < count; i++) {
+          const angle = Math.random() * Math.PI * 2;
+          const spd = 60 + Math.random() * 180;
+          confetti.push({
+            x, y,
+            vx: Math.cos(angle) * spd,
+            vy: Math.sin(angle) * spd - 60,
+            w: 6 + Math.random() * 6,
+            h: 4 + Math.random() * 4,
+            rot: Math.random() * Math.PI * 2,
+            vrot: (Math.random() - 0.5) * 10,
+            color: colors[i % colors.length],
+            life: 1.4 + Math.random() * 0.8,
+            maxLife: 2.2
+          });
+        }
+      }
+
+      function spawnBubble(x, y, vx, vy, r, color = 'rgba(255,255,255,0.88)', life = 0.65) {
+        particles.push({ x, y, vx, vy, r, grow: true, alpha: 0.9, life, maxLife: life, color });
+      }
+
+      function addFloatingText(x, y, text, color) {
+        floatingTexts.push({ x, y, text, color, life: 0.8, maxLife: 0.8 });
+      }
+
+      // =====================================================================
+      // ОБНОВЛЕНИЕ ЛОГИКИ
+      // =====================================================================
+      function update(dt) {
+        const visualSpeed = state === 'playing' ? currentSpeed : 80;
+        scrollOffset = (scrollOffset + visualSpeed * dt) % 120;
+
+        for (const g of glints) {
+          g.phase += dt * 2.2 * g.speed;
+          g.y += (visualSpeed * dt * 0.12) / Math.max(viewH, 1);
+          if (g.y > 1.05) {
+            g.y = -0.05;
+            g.x = Math.random();
+          }
+        }
+
+        if (state !== 'playing') return;
+
+        elapsedTime += dt;
+        timeLeft -= dt;
+
+        // Активация «Финального рывка» за 10 секунд до финиша
+        if (!rushActive && timeLeft <= FINAL_RUSH_TIME && timeLeft > 0) {
+          rushActive = true;
+          playRushSound();
+          vibrate([30, 40, 30]);
+          timerPill.classList.add('rush-timer');
+          rushBadge.classList.add('active');
+          addFloatingText(viewW / 2, viewH * 0.45, '🔥 ФИНАЛЬНЫЙ РЫВОК! ×1.5', BRAND.goldLight);
+          spawnSplash(player.x, player.y, 18, BRAND.goldLight);
+        }
+
+        if (timeLeft <= 2.2) {
+          const ratio = Math.max(0, 1 - timeLeft / 2.2);
+          finishWallY = -120 + ratio * (player.y + 80);
+        }
+
+        if (timeLeft <= 0) {
+          timeLeft = 0;
+          updateHUD();
+          finishGame(true);
+          return;
+        }
+
+        const progress = 1 - timeLeft / GAME_DURATION;
+        baseSpeed = 245 + progress * 115 + (rushActive ? 55 : 0);
+
+        if (superModeTimer > 0) superModeTimer = Math.max(0, superModeTimer - dt);
+        if (speedBoostTimer > 0) speedBoostTimer = Math.max(0, speedBoostTimer - dt);
+        if (hitSlowTimer > 0) hitSlowTimer = Math.max(0, hitSlowTimer - dt);
+        if (shakeTimer > 0) shakeTimer = Math.max(0, shakeTimer - dt);
+        if (invulnTimer > 0) invulnTimer = Math.max(0, invulnTimer - dt);
+
+        let speedMult = 1;
+        if (superModeTimer > 0) speedMult = 1.45;
+        else if (speedBoostTimer > 0) speedMult = 1.2;
+        if (hitSlowTimer > 0) speedMult *= 0.62;
+        currentSpeed += (baseSpeed * speedMult - currentSpeed) * Math.min(1, dt * 8);
+
+        breath = Math.max(0, breath - dt * 2.2);
+        if (breath <= 0) {
+          updateHUD();
+          finishGame(false);
+          return;
+        }
+
+        player.targetX = getLaneCenterX(player.lane);
+        player.x += (player.targetX - player.x) * Math.min(1, dt * 14);
+        player.y = viewH * 0.72;
+        player.tilt *= Math.pow(0.05, dt);
+
+        const strokeFreq = superModeTimer > 0 ? 1.9 : (rushActive ? 1.5 : 1.15);
+        player.swimPhase += dt * strokeFreq * Math.PI * 2;
+        const cycle = (player.swimPhase % (Math.PI * 2)) / (Math.PI * 2);
+
+        const armOpen = cycle < 0.52 ? Math.sin((cycle / 0.52) * Math.PI) : 0;
+        const armReach = cycle < 0.52 ? 1 - (cycle / 0.52) * 0.7 : 0.3 + ((cycle - 0.52) / 0.48) * 0.7;
+        const handSpread = 9 + armOpen * 26;
+        const handY = -12 - armReach * 22;
+
+        if (cycle < prevCycle) {
+          addRipple(player.x, player.y - 18, 48, (superModeTimer > 0 || rushActive) ? 'rgba(215,181,98,0.75)' : 'rgba(255,255,255,0.65)', 2.2);
+        }
+        prevCycle = cycle;
+
+        rippleTimer -= dt;
+        if (rippleTimer <= 0) {
+          rippleTimer = (superModeTimer > 0 || rushActive) ? 0.036 : 0.065;
+          wakeTrail.push({
+            x: player.x,
+            y: player.y + 18,
+            w: 16,
+            alpha: (superModeTimer > 0 || rushActive) ? 0.7 : 0.48,
+            color: (superModeTimer > 0 || rushActive) ? BRAND.goldLight : BRAND.white
+          });
+
+          if (armOpen > 0.25) {
+            const pColor = (superModeTimer > 0 || rushActive) && Math.random() < 0.5 ? BRAND.goldLight : 'rgba(255,255,255,0.9)';
+            spawnBubble(player.x - handSpread, player.y + handY, -18 - Math.random() * 20, currentSpeed * 0.22 + 20, 3 + Math.random() * 3.5, pColor, 0.55);
+            spawnBubble(player.x + handSpread, player.y + handY, 18 + Math.random() * 20, currentSpeed * 0.22 + 20, 3 + Math.random() * 3.5, pColor, 0.55);
+          }
+
+          if (cycle > 0.45 && cycle < 0.85) {
+            const pColor = superModeTimer > 0 ? BRAND.gold : 'rgba(255,255,255,0.92)';
+            spawnBubble(player.x - 10 - Math.random() * 8, player.y + 34, -12 + Math.random() * 10, currentSpeed * 0.42 + 30, 3.5 + Math.random() * 4.5, pColor, 0.65);
+            spawnBubble(player.x + 10 + Math.random() * 8, player.y + 34, 12 - Math.random() * 10, currentSpeed * 0.42 + 30, 3.5 + Math.random() * 4.5, pColor, 0.65);
+          }
+        }
+
+        if (timeLeft > 2.4) {
+          spawnTimer -= dt;
+          if (spawnTimer <= 0) {
+            spawnWave();
+            const minInterval = rushActive ? 0.52 : (superModeTimer > 0 ? 0.56 : 0.74);
+            spawnTimer = Math.max(minInterval, 1.06 - progress * 0.3);
+          }
+        }
+
+        const mult = (superModeTimer > 0 ? 2 : 1) * (rushActive ? 1.5 : 1);
+        for (let i = objects.length - 1; i >= 0; i--) {
+          const obj = objects[i];
+          obj.y += currentSpeed * dt;
+          obj.phase += dt * 4;
+          obj.x = getLaneCenterX(obj.lane);
+
+          if (!obj.collected) {
+            const dx = obj.x - player.x;
+            const dy = obj.y - player.y;
+            const dist = Math.hypot(dx, dy);
+
+            if (obj.type === 'boost') {
+              if (Math.abs(dx) < laneWidth * 0.42 && Math.abs(dy) < 52) {
+                obj.collected = true;
+                superModeTimer = 3.0;
+                playBoostSound();
+                vibrate(30);
+                spawnSplash(player.x, player.y, 14, BRAND.gold);
+                addRipple(player.x, player.y, 70, BRAND.goldLight, 3);
+                addFloatingText(player.x, player.y - 36, 'СУПЕР ×2!', BRAND.goldLight);
+              }
+            } else if (dist < obj.radius + 22) {
+              obj.collected = true;
+              if (obj.type === 'bubble') {
+                const pts = Math.round(10 * mult);
+                score += pts;
+                bubblesCollected += 1;
+                breath = Math.min(100, breath + 13);
+                playBubbleSound();
+                spawnSplash(obj.x, obj.y, 8, '#e0f2fe');
+                addRipple(obj.x, obj.y, 44, 'rgba(255,255,255,0.8)', 2);
+                addFloatingText(obj.x, obj.y - 18, `+${pts} • +дыхание`, BRAND.white);
+              } else if (obj.type === 'medal') {
+                const pts = Math.round(50 * mult);
+                score += pts;
+                medalsCollected += 1;
+                speedBoostTimer = 1.4;
+                playMedalSound();
+                vibrate(18);
+                spawnSplash(obj.x, obj.y, 12, BRAND.gold);
+                addRipple(obj.x, obj.y, 58, BRAND.goldLight, 2.5);
+                addFloatingText(obj.x, obj.y - 20, `+${pts} ★`, BRAND.goldLight);
+              } else if ((obj.type === 'buoy' || obj.type === 'ring' || obj.type === 'wave') && invulnTimer <= 0) {
+                collisionsCount += 1;
+                breath = Math.max(0, breath - 15);
+                hitSlowTimer = 0.85;
+                shakeTimer = 0.28;
+                invulnTimer = 0.75;
+                playSplashHitSound();
+                vibrate([45, 25, 45]);
+                spawnSplash(obj.x, obj.y, 16, BRAND.white);
+                addRipple(obj.x, obj.y, 65, 'rgba(255,255,255,0.9)', 3);
+                addFloatingText(player.x, player.y - 28, '-15 Дыхание', '#fed7aa');
+              }
+            }
+          }
+
+          if (obj.y > viewH + 100 || (obj.collected && obj.type !== 'boost')) {
+            objects.splice(i, 1);
+          }
+        }
+
+        for (let i = particles.length - 1; i >= 0; i--) {
+          const p = particles[i];
+          p.x += p.vx * dt;
+          p.y += p.vy * dt;
+          if (p.grow) p.r += dt * 4.5;
+          p.life -= dt;
+          p.alpha = Math.max(0, p.life / p.maxLife);
+          if (p.life <= 0) particles.splice(i, 1);
+        }
+
+        for (let i = ripples.length - 1; i >= 0; i--) {
+          const rp = ripples[i];
+          rp.r += dt * 88;
+          rp.y += currentSpeed * dt * 0.25;
+          rp.alpha = Math.max(0, 1 - rp.r / rp.maxR) * 0.75;
+          if (rp.r >= rp.maxR) ripples.splice(i, 1);
+        }
+
+        for (let i = wakeTrail.length - 1; i >= 0; i--) {
+          const wk = wakeTrail[i];
+          wk.y += currentSpeed * dt * 0.65;
+          wk.w += dt * 48;
+          wk.alpha -= dt * 0.85;
+          if (wk.alpha <= 0) wakeTrail.splice(i, 1);
+        }
+
+        if (timeLeft < 1.2 && confetti.length < 36) {
+          spawnConfettiBurst(poolLeft + Math.random() * (poolRight - poolLeft), finishWallY + 20, 12);
+        }
+        for (let i = confetti.length - 1; i >= 0; i--) {
+          const c = confetti[i];
+          c.x += c.vx * dt;
+          c.y += c.vy * dt;
+          c.vy += 220 * dt;
+          c.rot += c.vrot * dt;
+          c.life -= dt;
+          if (c.life <= 0) confetti.splice(i, 1);
+        }
+
+        for (let i = floatingTexts.length - 1; i >= 0; i--) {
+          const ft = floatingTexts[i];
+          ft.y -= 55 * dt;
+          ft.life -= dt;
+          if (ft.life <= 0) floatingTexts.splice(i, 1);
+        }
+
+        updateHUD();
+      }
+
+      function updateHUD() {
+        timerText.textContent = String(Math.ceil(timeLeft));
+        scoreText.textContent = String(Math.floor(score));
+        breathFill.style.width = `${Math.max(0, Math.min(100, breath))}%`;
+        if (breath < 30) breathFill.classList.add('low');
+        else breathFill.classList.remove('low');
+
+        // Живой индикатор текущей скидки
+        const liveRating = computeRating(true);
+        const { tier } = resolveTier(liveRating, true);
+        liveTierPill.textContent = `🎁 ${tier.discount}%`;
+
+        if (superModeTimer > 0) superBadge.classList.add('active');
+        else superBadge.classList.remove('active');
+      }
+
+      // =====================================================================
+      // ОТРИСОВКА БАССЕЙНА GRAVITYSPORT
+      // =====================================================================
+      function drawPool() {
+        ctx.fillStyle = BRAND.blueDark;
+        ctx.fillRect(0, 0, viewW, viewH);
+
+        ctx.fillStyle = '#d9edf5';
+        ctx.fillRect(0, 0, poolLeft, viewH);
+        ctx.fillRect(poolRight, 0, viewW - poolRight, viewH);
+
+        ctx.fillStyle = '#9ecae0';
+        for (let y = (scrollOffset % 60) - 60; y < viewH; y += 60) {
+          ctx.fillRect(0, y, poolLeft - 2, 3);
+          ctx.fillRect(poolRight + 2, y, viewW - poolRight, 3);
+        }
+
+        const waterGrad = ctx.createLinearGradient(poolLeft, 0, poolRight, 0);
+        waterGrad.addColorStop(0, BRAND.poolDark);
+        waterGrad.addColorStop(0.5, BRAND.pool);
+        waterGrad.addColorStop(1, BRAND.poolDark);
+        ctx.fillStyle = waterGrad;
+        ctx.fillRect(poolLeft, 0, poolRight - poolLeft, viewH);
+
+        // Тёплая золотая подсветка краёв воды во время «Финального рывка»
+        if (rushActive && state === 'playing') {
+          const pulseAlpha = 0.14 + Math.sin(performance.now() * 0.012) * 0.06;
+          ctx.fillStyle = `rgba(255, 107, 53, ${pulseAlpha})`;
+          ctx.fillRect(poolLeft, 0, 12, viewH);
+          ctx.fillRect(poolRight - 12, 0, 12, viewH);
+        }
+
+        ctx.strokeStyle = 'rgba(255, 255, 255, 0.08)';
+        ctx.lineWidth = 1;
+        const tileSize = 40;
+        for (let x = poolLeft; x < poolRight; x += tileSize) {
+          ctx.beginPath();
+          ctx.moveTo(x, 0);
+          ctx.lineTo(x, viewH);
+          ctx.stroke();
+        }
+        for (let y = (scrollOffset % tileSize) - tileSize; y < viewH; y += tileSize) {
+          ctx.beginPath();
+          ctx.moveTo(poolLeft, y);
+          ctx.lineTo(poolRight, y);
+          ctx.stroke();
+        }
+
+        for (let i = 0; i < 3; i++) {
+          const cx = getLaneCenterX(i);
+          ctx.fillStyle = 'rgba(7, 44, 82, 0.36)';
+          ctx.fillRect(cx - 5, 0, 10, viewH);
+        }
+
+        for (const g of glints) {
+          const alpha = 0.07 + Math.sin(g.phase) * 0.06;
+          ctx.fillStyle = `rgba(255, 255, 255, ${Math.max(0.02, alpha)})`;
+          ctx.beginPath();
+          ctx.ellipse(
+            poolLeft + g.x * (poolRight - poolLeft),
+            g.y * viewH,
+            g.r * 1.5,
+            g.r * 0.65,
+            0,
+            0,
+            Math.PI * 2
+          );
+          ctx.fill();
+        }
+
+        const floatColors = [BRAND.blue, BRAND.gold, BRAND.white];
+        for (let laneDiv = 1; laneDiv <= 2; laneDiv++) {
+          const lx = poolLeft + laneWidth * laneDiv;
+          ctx.strokeStyle = 'rgba(255, 255, 255, 0.6)';
+          ctx.lineWidth = 2.5;
+          ctx.beginPath();
+          ctx.moveTo(lx, 0);
+          ctx.lineTo(lx, viewH);
+          ctx.stroke();
+
+          const floatSpacing = 28;
+          const startY = (scrollOffset % floatSpacing) - floatSpacing;
+          let idx = Math.floor(scrollOffset / floatSpacing);
+          for (let y = startY; y < viewH + floatSpacing; y += floatSpacing) {
+            ctx.fillStyle = floatColors[Math.abs(idx) % 3];
+            ctx.beginPath();
+            ctx.roundRect(lx - 5, y, 10, 15, 4);
+            ctx.fill();
+            idx++;
+          }
+        }
+      }
+
+      function drawFinishWall() {
+        if (timeLeft > 2.2) return;
+        const w = poolRight - poolLeft;
+        const h = 36;
+        ctx.save();
+        ctx.translate(poolLeft, finishWallY);
+
+        const sq = 22;
+        const cols = Math.ceil(w / sq);
+        for (let r = 0; r < 2; r++) {
+          for (let c = 0; c < cols; c++) {
+            ctx.fillStyle = (r + c) % 2 === 0 ? BRAND.gold : BRAND.blueDark;
+            ctx.fillRect(c * sq, r * (h / 2), sq, h / 2);
+          }
+        }
+
+        ctx.strokeStyle = BRAND.white;
+        ctx.lineWidth = 3;
+        ctx.strokeRect(0, 0, w, h);
+
+        ctx.fillStyle = BRAND.white;
+        ctx.font = '800 13px -apple-system, BlinkMacSystemFont, Arial, sans-serif';
+        ctx.textAlign = 'center';
+        ctx.textBaseline = 'middle';
+        ctx.fillText('🏁 ФИНИШ GRAVITYSPORT 🏁', w / 2, -16);
+        ctx.restore();
+      }
+
+      function drawObject(obj) {
+        ctx.save();
+        ctx.translate(obj.x, obj.y);
+
+        if (obj.type === 'boost') {
+          const w = obj.width;
+          const h = obj.height;
+          ctx.fillStyle = 'rgba(11, 82, 148, 0.72)';
+          ctx.beginPath();
+          ctx.roundRect(-w / 2, -h / 2, w, h, 14);
+          ctx.fill();
+          ctx.strokeStyle = BRAND.gold;
+          ctx.lineWidth = 3;
+          ctx.stroke();
+
+          const shift = (performance.now() * 0.085) % 26;
+          ctx.strokeStyle = BRAND.gold;
+          ctx.lineWidth = 5;
+          ctx.lineCap = 'round';
+          ctx.lineJoin = 'round';
+          for (let i = -1; i <= 1; i++) {
+            const cy = i * 24 - shift + 12;
+            if (cy > -h / 2 + 12 && cy < h / 2 - 8) {
+              ctx.beginPath();
+              ctx.moveTo(-15, cy + 8);
+              ctx.lineTo(0, cy - 6);
+              ctx.lineTo(15, cy + 8);
+              ctx.stroke();
+            }
+          }
+        } else if (obj.type === 'bubble') {
+          const pulse = 1 + Math.sin(obj.phase) * 0.08;
+          ctx.scale(pulse, pulse);
+          const grad = ctx.createRadialGradient(-6, -6, 3, 0, 0, obj.radius);
+          grad.addColorStop(0, 'rgba(255, 255, 255, 0.96)');
+          grad.addColorStop(0.55, 'rgba(186, 230, 253, 0.72)');
+          grad.addColorStop(1, 'rgba(20, 150, 168, 0.5)');
+          ctx.fillStyle = grad;
+          ctx.beginPath();
+          ctx.arc(0, 0, obj.radius, 0, Math.PI * 2);
+          ctx.fill();
+          ctx.strokeStyle = BRAND.white;
+          ctx.lineWidth = 2;
+          ctx.stroke();
+
+          ctx.fillStyle = 'rgba(255, 255, 255, 0.95)';
+          ctx.beginPath();
+          ctx.arc(-7, -7, 4.5, 0, Math.PI * 2);
+          ctx.fill();
+        } else if (obj.type === 'medal') {
+          const bob = Math.sin(obj.phase) * 3;
+          ctx.translate(0, bob);
+          ctx.fillStyle = BRAND.blue;
+          ctx.fillRect(-7, -26, 14, 14);
+          ctx.fillStyle = BRAND.gold;
+          ctx.beginPath();
+          ctx.arc(0, 0, 20, 0, Math.PI * 2);
+          ctx.fill();
+          ctx.strokeStyle = BRAND.blueDark;
+          ctx.lineWidth = 2.5;
+          ctx.stroke();
+
+          ctx.fillStyle = BRAND.blueDark;
+          ctx.beginPath();
+          ctx.moveTo(4, -10);
+          ctx.lineTo(8, -10);
+          ctx.lineTo(-4, 10);
+          ctx.lineTo(-8, 10);
+          ctx.closePath();
+          ctx.fill();
+        } else if (obj.type === 'buoy') {
+          const wobble = Math.sin(obj.phase * 0.8) * 0.08;
+          ctx.rotate(wobble);
+          ctx.fillStyle = 'rgba(7, 44, 82, 0.3)';
+          ctx.beginPath();
+          ctx.ellipse(0, 8, 24, 17, 0, 0, Math.PI * 2);
+          ctx.fill();
+
+          ctx.fillStyle = '#e11d48';
+          ctx.beginPath();
+          ctx.arc(0, 0, 21, 0, Math.PI * 2);
+          ctx.fill();
+          ctx.strokeStyle = BRAND.white;
+          ctx.lineWidth = 5;
+          ctx.beginPath();
+          ctx.arc(0, 0, 12, 0, Math.PI * 2);
+          ctx.stroke();
+          ctx.fillStyle = BRAND.gold;
+          ctx.beginPath();
+          ctx.arc(0, 0, 5.5, 0, Math.PI * 2);
+          ctx.fill();
+        } else if (obj.type === 'ring') {
+          const wobble = Math.sin(obj.phase * 0.6) * 0.06;
+          ctx.rotate(wobble);
+          ctx.fillStyle = 'rgba(7, 44, 82, 0.25)';
+          ctx.beginPath();
+          ctx.arc(0, 6, 25, 0, Math.PI * 2);
+          ctx.fill();
+
+          ctx.strokeStyle = '#f97316';
+          ctx.lineWidth = 11;
+          ctx.beginPath();
+          ctx.arc(0, 0, 18, 0, Math.PI * 2);
+          ctx.stroke();
+
+          ctx.strokeStyle = BRAND.white;
+          ctx.lineWidth = 11;
+          for (let a = 0; a < 4; a++) {
+            const ang = a * (Math.PI / 2);
+            ctx.beginPath();
+            ctx.arc(0, 0, 18, ang, ang + 0.48);
+            ctx.stroke();
+          }
+        } else if (obj.type === 'wave') {
+          ctx.strokeStyle = 'rgba(255, 255, 255, 0.92)';
+          ctx.lineWidth = 6;
+          ctx.lineCap = 'round';
+          ctx.beginPath();
+          ctx.moveTo(-28, 4);
+          ctx.quadraticCurveTo(-14, -14 + Math.sin(obj.phase) * 4, 0, 4);
+          ctx.quadraticCurveTo(14, -14 - Math.sin(obj.phase) * 4, 28, 4);
+          ctx.stroke();
+
+          ctx.strokeStyle = 'rgba(186, 230, 253, 0.7)';
+          ctx.lineWidth = 4;
+          ctx.beginPath();
+          ctx.moveTo(-22, 14);
+          ctx.quadraticCurveTo(0, 2, 22, 14);
+          ctx.stroke();
+        }
+
+        ctx.restore();
+      }
+
+      function drawPlayer() {
+        ctx.save();
+        const cycle = (player.swimPhase % (Math.PI * 2)) / (Math.PI * 2);
+        const glidePush = cycle > 0.5 ? Math.sin(((cycle - 0.5) / 0.5) * Math.PI) * 5.5 : 0;
+
+        ctx.translate(player.x, player.y - glidePush);
+        ctx.rotate(player.tilt);
+
+        if (invulnTimer > 0 && Math.floor(invulnTimer * 16) % 2 === 0) {
+          ctx.globalAlpha = 0.55;
+        }
+
+        if (superModeTimer > 0 || rushActive) {
+          ctx.fillStyle = superModeTimer > 0 ? 'rgba(215, 181, 98, 0.36)' : 'rgba(255, 107, 53, 0.24)';
+          ctx.beginPath();
+          ctx.arc(0, 0, 42 + Math.sin(player.swimPhase * 2) * 5, 0, Math.PI * 2);
+          ctx.fill();
+        }
+
+        let kneeBend = 0;
+        let kickSpread = 0;
+        if (cycle < 0.35) {
+          kneeBend = 0; kickSpread = 0;
+        } else if (cycle < 0.6) {
+          const t = (cycle - 0.35) / 0.25;
+          kneeBend = t; kickSpread = t * 0.65;
+        } else if (cycle < 0.82) {
+          const t = (cycle - 0.6) / 0.22;
+          kneeBend = 1 - t; kickSpread = 0.65 + Math.sin(t * Math.PI) * 0.85;
+        } else {
+          const t = (cycle - 0.82) / 0.18;
+          kneeBend = 0; kickSpread = (1 - t) * 0.3;
+        }
+
+        const hipY = 12;
+        const kneeY = hipY + 13 - kneeBend * 6;
+        const kneeX = 6 + kickSpread * 12;
+        const footY = kneeY + 14 - kneeBend * 3;
+        const footX = 5 + kickSpread * 16;
+
+        ctx.strokeStyle = BRAND.blueDark;
+        ctx.lineWidth = 7.5;
+        ctx.lineCap = 'round';
+        ctx.lineJoin = 'round';
+        ctx.beginPath();
+        ctx.moveTo(-6, hipY); ctx.lineTo(-kneeX, kneeY); ctx.lineTo(-footX, footY);
+        ctx.stroke();
+        ctx.beginPath();
+        ctx.moveTo(6, hipY); ctx.lineTo(kneeX, kneeY); ctx.lineTo(footX, footY);
+        ctx.stroke();
+
+        const armOpen = cycle < 0.52 ? Math.sin((cycle / 0.52) * Math.PI) : 0;
+        const armReach = cycle < 0.52 ? 1 - (cycle / 0.52) * 0.72 : 0.28 + ((cycle - 0.52) / 0.48) * 0.72;
+        const elbowX = 14 + armOpen * 16;
+        const elbowY = -10 - armReach * 8 + armOpen * 6;
+        const handX = 8 + armOpen * 26;
+        const handY = -14 - armReach * 22;
+
+        ctx.strokeStyle = '#f5d0a9';
+        ctx.lineWidth = 8;
+        ctx.lineCap = 'round';
+        ctx.lineJoin = 'round';
+        ctx.beginPath();
+        ctx.moveTo(-12, -8); ctx.lineTo(-elbowX, elbowY); ctx.lineTo(-handX, handY);
+        ctx.stroke();
+        ctx.beginPath();
+        ctx.moveTo(12, -8); ctx.lineTo(elbowX, elbowY); ctx.lineTo(handX, handY);
+        ctx.stroke();
+
+        ctx.fillStyle = '#eec295';
+        ctx.beginPath();
+        ctx.arc(-handX, handY, 4.5, 0, Math.PI * 2);
+        ctx.arc(handX, handY, 4.5, 0, Math.PI * 2);
+        ctx.fill();
+
+        ctx.fillStyle = BRAND.blue;
+        ctx.beginPath();
+        ctx.ellipse(0, 1, 14, 17, 0, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.fillStyle = BRAND.gold;
+        ctx.fillRect(-13, -1, 26, 5.5);
+
+        ctx.fillStyle = BRAND.blue;
+        ctx.beginPath();
+        ctx.arc(0, -16, 12.5, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.strokeStyle = BRAND.blueDark;
+        ctx.lineWidth = 2;
+        ctx.stroke();
+
+        ctx.strokeStyle = BRAND.gold;
+        ctx.lineWidth = 4;
+        ctx.beginPath();
+        ctx.arc(0, -16, 9, Math.PI * 1.15, Math.PI * 1.85);
+        ctx.stroke();
+
+        ctx.fillStyle = '#38bdf8';
+        ctx.beginPath();
+        ctx.roundRect(-9.5, -22, 8.5, 5.5, 2.5);
+        ctx.roundRect(1, -22, 8.5, 5.5, 2.5);
+        ctx.fill();
+        ctx.strokeStyle = BRAND.blueDark;
+        ctx.lineWidth = 1.5;
+        ctx.stroke();
+
+        ctx.restore();
+      }
+
+      function render() {
+        ctx.save();
+        if (shakeTimer > 0) {
+          const mag = 6 * (shakeTimer / 0.28);
+          ctx.translate((Math.random() - 0.5) * mag * 2, (Math.random() - 0.5) * mag * 2);
+        }
+
+        drawPool();
+        if (state === 'playing') drawFinishWall();
+
+        for (const wk of wakeTrail) {
+          ctx.save();
+          ctx.globalAlpha = Math.max(0, wk.alpha);
+          ctx.strokeStyle = wk.color;
+          ctx.lineWidth = 2.5;
+          ctx.lineCap = 'round';
+          ctx.beginPath();
+          ctx.moveTo(wk.x - wk.w, wk.y + 8);
+          ctx.quadraticCurveTo(wk.x, wk.y - 6, wk.x + wk.w, wk.y + 8);
+          ctx.stroke();
+          ctx.restore();
+        }
+
+        for (const rp of ripples) {
+          ctx.save();
+          ctx.globalAlpha = Math.max(0, rp.alpha);
+          ctx.strokeStyle = rp.color;
+          ctx.lineWidth = rp.lineWidth;
+          ctx.beginPath();
+          ctx.ellipse(rp.x, rp.y, rp.r, rp.r * 0.7, 0, 0, Math.PI * 2);
+          ctx.stroke();
+          ctx.restore();
+        }
+
+        for (const obj of objects) {
+          if (obj.type === 'boost') drawObject(obj);
+        }
+
+        for (const p of particles) {
+          ctx.globalAlpha = p.alpha;
+          ctx.fillStyle = p.color;
+          ctx.beginPath();
+          ctx.arc(p.x, p.y, p.r, 0, Math.PI * 2);
+          ctx.fill();
+        }
+        ctx.globalAlpha = 1;
+
+        for (const obj of objects) {
+          if (obj.type !== 'boost') drawObject(obj);
+        }
+
+        if (state === 'playing' || state === 'start') {
+          if (state === 'start') {
+            player.x = getLaneCenterX(1);
+            player.y = viewH * 0.72;
+            player.swimPhase += 0.055;
+          }
+          drawPlayer();
+        }
+
+        for (const c of confetti) {
+          ctx.save();
+          ctx.globalAlpha = Math.max(0, c.life / c.maxLife);
+          ctx.translate(c.x, c.y);
+          ctx.rotate(c.rot);
+          ctx.fillStyle = c.color;
+          ctx.fillRect(-c.w / 2, -c.h / 2, c.w, c.h);
+          ctx.restore();
+        }
+
+        for (const ft of floatingTexts) {
+          const alpha = Math.max(0, ft.life / ft.maxLife);
+          ctx.globalAlpha = alpha;
+          ctx.font = '800 16px -apple-system, BlinkMacSystemFont, Arial, sans-serif';
+          ctx.textAlign = 'center';
+          ctx.strokeStyle = 'rgba(7, 44, 82, 0.85)';
+          ctx.lineWidth = 4;
+          ctx.strokeText(ft.text, ft.x, ft.y);
+          ctx.fillStyle = ft.color;
+          ctx.fillText(ft.text, ft.x, ft.y);
+        }
+        ctx.globalAlpha = 1;
+
+        ctx.restore();
+      }
+
+      // =====================================================================
+      // ГЛАВНЫЙ ЦИКЛ
+      // =====================================================================
+      let lastTime = performance.now();
+      function loop(now) {
+        const dt = Math.min(0.05, (now - lastTime) / 1000);
+        lastTime = now;
+        update(dt);
+        render();
+        requestAnimationFrame(loop);
+      }
+
+      window.addEventListener('resize', () => {
+        resizeCanvas();
+        player.targetX = getLaneCenterX(player.lane);
+        player.x = player.targetX;
+      });
+
+      window.addEventListener('load', () => {
+        resizeCanvas();
+        player.x = getLaneCenterX(1);
+        player.targetX = player.x;
+        player.y = viewH * 0.72;
+        lastTime = performance.now();
+        requestAnimationFrame(loop);
+      });
+    })();
+  </script>
+</body>
+</html>
