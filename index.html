@@ -838,6 +838,92 @@
       opacity: 1;
       transform: translateX(-50%) translateY(0);
     }
+
+    /* =====================================================================
+       НОВОГОДНЕЕ ОФОРМЛЕНИЕ (ГИРЛЯНДА И ПРАЗДНИЧНЫЙ БЕЙДЖ)
+       ===================================================================== */
+    .ny-garland {
+      position: absolute;
+      top: -2px;
+      left: 14px;
+      right: 14px;
+      height: 18px;
+      display: flex;
+      justify-content: space-around;
+      align-items: flex-start;
+      pointer-events: none;
+      z-index: 3;
+    }
+
+    .ny-garland::before {
+      content: "";
+      position: absolute;
+      top: 3px;
+      left: 0;
+      right: 0;
+      height: 2px;
+      background: rgba(215, 181, 98, 0.45);
+      border-radius: 999px;
+    }
+
+    .ny-bulb {
+      width: 7px;
+      height: 10px;
+      border-radius: 50% 50% 55% 55%;
+      margin-top: 3px;
+      animation: twinkleBulb 1.8s ease-in-out infinite alternate;
+    }
+
+    .ny-bulb:nth-child(4n+1) { background: #fde047; box-shadow: 0 0 8px #fde047; animation-delay: 0s; }
+    .ny-bulb:nth-child(4n+2) { background: #f87171; box-shadow: 0 0 8px #f87171; animation-delay: 0.45s; }
+    .ny-bulb:nth-child(4n+3) { background: #38bdf8; box-shadow: 0 0 8px #38bdf8; animation-delay: 0.9s; }
+    .ny-bulb:nth-child(4n+4) { background: #ffffff; box-shadow: 0 0 8px #ffffff; animation-delay: 1.35s; }
+
+    @keyframes twinkleBulb {
+      0% { opacity: 0.45; transform: scale(0.92); }
+      100% { opacity: 1; transform: scale(1.1); }
+    }
+
+    .ny-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      background: linear-gradient(90deg, rgba(225, 29, 72, 0.88), rgba(185, 28, 28, 0.88));
+      border: 1.5px solid var(--gs-gold-light);
+      color: var(--gs-white);
+      font-size: 10.5px;
+      font-weight: 800;
+      letter-spacing: 0.6px;
+      text-transform: uppercase;
+      padding: 3px 11px;
+      border-radius: 999px;
+      box-shadow: 0 4px 12px rgba(225, 29, 72, 0.35);
+    }
+
+    .snow-overlay {
+      position: absolute;
+      inset: 0;
+      pointer-events: none;
+      z-index: 1;
+      overflow: hidden;
+    }
+
+    .snow-flake-dom {
+      position: absolute;
+      top: -12px;
+      color: rgba(255, 255, 255, 0.65);
+      font-size: 12px;
+      animation: fallSnow linear infinite;
+      pointer-events: none;
+    }
+
+    @keyframes fallSnow {
+      0% { transform: translateY(-10px) translateX(0px) rotate(0deg); opacity: 0; }
+      10% { opacity: 0.75; }
+      90% { opacity: 0.7; }
+      100% { transform: translateY(105vh) translateX(24px) rotate(220deg); opacity: 0; }
+    }
+
   </style>
 </head>
 <body>
@@ -885,13 +971,28 @@
 
     <!-- СТАРТОВЫЙ ЭКРАН -->
     <div id="startScreen" class="overlay-screen">
+      <div class="snow-overlay" aria-hidden="true">
+        <span class="snow-flake-dom" style="left:6%;animation-duration:7.5s;animation-delay:0s;font-size:11px;">❄</span>
+        <span class="snow-flake-dom" style="left:16%;animation-duration:9.2s;animation-delay:1.4s;font-size:14px;">❅</span>
+        <span class="snow-flake-dom" style="left:28%;animation-duration:8.1s;animation-delay:2.8s;font-size:10px;">❄</span>
+        <span class="snow-flake-dom" style="left:41%;animation-duration:10.4s;animation-delay:0.6s;font-size:13px;">❆</span>
+        <span class="snow-flake-dom" style="left:55%;animation-duration:7.8s;animation-delay:3.2s;font-size:11px;">❄</span>
+        <span class="snow-flake-dom" style="left:68%;animation-duration:9.6s;animation-delay:1.9s;font-size:15px;">❅</span>
+        <span class="snow-flake-dom" style="left:81%;animation-duration:8.5s;animation-delay:0.9s;font-size:10px;">❄</span>
+        <span class="snow-flake-dom" style="left:92%;animation-duration:10.0s;animation-delay:2.5s;font-size:13px;">❆</span>
+      </div>
       <div class="brand-top-header">
         <span class="age-badge">6+</span>
         <span class="record-pill hidden" id="startRecordPill">🏆 Рекорд: 0</span>
         <button class="sound-btn" id="soundToggleStart" title="Звук" aria-label="Включить или выключить звук">🔊</button>
       </div>
 
-      <div class="card">
+      <div class="card" style="padding-top:24px;">
+        <div class="ny-garland" aria-hidden="true">
+          <span class="ny-bulb"></span><span class="ny-bulb"></span><span class="ny-bulb"></span><span class="ny-bulb"></span>
+          <span class="ny-bulb"></span><span class="ny-bulb"></span><span class="ny-bulb"></span><span class="ny-bulb"></span>
+          <span class="ny-bulb"></span><span class="ny-bulb"></span><span class="ny-bulb"></span><span class="ny-bulb"></span>
+        </div>
         <div class="hero-logo-wrap">
           <svg class="hero-logo-svg" viewBox="0 0 380 54" xmlns="http://www.w3.org/2000/svg" aria-label="GRAVITYSPORT">
             <g fill="#FFFFFF">
@@ -903,6 +1004,7 @@
           </svg>
         </div>
 
+        <div class="ny-pill">🎄 Новогодний заплыв ❄️</div>
         <h1 class="game-title">Ловец волны</h1>
         <p class="game-subtitle">Доплыви до финиша за 45 сек, поддержи команду своего тренера и выиграй скидку до 15% или приз от спонсоров!</p>
 
@@ -942,7 +1044,22 @@
 
     <!-- ФИНАЛЬНЫЙ ЭКРАН -->
     <div id="endScreen" class="overlay-screen hidden">
-      <div class="card">
+      <div class="snow-overlay" aria-hidden="true">
+        <span class="snow-flake-dom" style="left:6%;animation-duration:7.5s;animation-delay:0s;font-size:11px;">❄</span>
+        <span class="snow-flake-dom" style="left:16%;animation-duration:9.2s;animation-delay:1.4s;font-size:14px;">❅</span>
+        <span class="snow-flake-dom" style="left:28%;animation-duration:8.1s;animation-delay:2.8s;font-size:10px;">❄</span>
+        <span class="snow-flake-dom" style="left:41%;animation-duration:10.4s;animation-delay:0.6s;font-size:13px;">❆</span>
+        <span class="snow-flake-dom" style="left:55%;animation-duration:7.8s;animation-delay:3.2s;font-size:11px;">❄</span>
+        <span class="snow-flake-dom" style="left:68%;animation-duration:9.6s;animation-delay:1.9s;font-size:15px;">❅</span>
+        <span class="snow-flake-dom" style="left:81%;animation-duration:8.5s;animation-delay:0.9s;font-size:10px;">❄</span>
+        <span class="snow-flake-dom" style="left:92%;animation-duration:10.0s;animation-delay:2.5s;font-size:13px;">❆</span>
+      </div>
+      <div class="card" style="padding-top:24px;">
+        <div class="ny-garland" aria-hidden="true">
+          <span class="ny-bulb"></span><span class="ny-bulb"></span><span class="ny-bulb"></span><span class="ny-bulb"></span>
+          <span class="ny-bulb"></span><span class="ny-bulb"></span><span class="ny-bulb"></span><span class="ny-bulb"></span>
+          <span class="ny-bulb"></span><span class="ny-bulb"></span><span class="ny-bulb"></span><span class="ny-bulb"></span>
+        </div>
         <div class="hero-logo-wrap">
           <svg class="hero-logo-svg" style="max-width:200px;" viewBox="0 0 380 54" xmlns="http://www.w3.org/2000/svg" aria-label="GRAVITYSPORT">
             <g fill="#FFFFFF">
@@ -1385,7 +1502,7 @@
       let shakeTimer = 0;
       let invulnTimer = 0;
 
-      let scrollOffset = 0;
+      let worldScroll = 0;
       let spawnTimer = 0;
       let rippleTimer = 0;
       let finishWallY = -200;
@@ -1416,6 +1533,18 @@
         r: 4 + Math.random() * 11,
         speed: 0.4 + Math.random() * 0.65,
         phase: Math.random() * Math.PI * 2
+      }));
+
+      // Лёгкий новогодний снежок поверх бассейна (полупрозрачный, не мешает геймплею)
+      const snowflakes = Array.from({ length: 22 }, () => ({
+        x: Math.random(),
+        y: Math.random(),
+        r: 1.4 + Math.random() * 2.1,
+        vy: 18 + Math.random() * 26,
+        swayAmp: 10 + Math.random() * 16,
+        swayFreq: 0.9 + Math.random() * 1.1,
+        phase: Math.random() * Math.PI * 2,
+        alpha: 0.25 + Math.random() * 0.35
       }));
 
       // =====================================================================
@@ -1873,7 +2002,7 @@
       }
 
       function spawnConfettiBurst(x, y, count) {
-        const colors = [BRAND.gold, BRAND.goldLight, BRAND.white, '#38bdf8', BRAND.rush];
+        const colors = [BRAND.gold, BRAND.goldLight, BRAND.white, '#DC2626', '#22C55E', '#38bdf8'];
         for (let i = 0; i < count; i++) {
           const angle = Math.random() * Math.PI * 2;
           const spd = 60 + Math.random() * 180;
@@ -1905,7 +2034,16 @@
       // =====================================================================
       function update(dt) {
         const visualSpeed = state === 'playing' ? currentSpeed : 80;
-        scrollOffset = (scrollOffset + visualSpeed * dt) % 120;
+        worldScroll += visualSpeed * dt;
+
+        for (const sf of snowflakes) {
+          sf.phase += dt * sf.swayFreq;
+          sf.y += (sf.vy * dt) / Math.max(viewH, 1);
+          if (sf.y > 1.04) {
+            sf.y = -0.04;
+            sf.x = Math.random();
+          }
+        }
 
         for (const g of glints) {
           g.phase += dt * 2.2 * g.speed;
@@ -2153,14 +2291,29 @@
         ctx.fillStyle = BRAND.blueDark;
         ctx.fillRect(0, 0, viewW, viewH);
 
+        // Светлые бортики бассейна
         ctx.fillStyle = '#d9edf5';
         ctx.fillRect(0, 0, poolLeft, viewH);
         ctx.fillRect(poolRight, 0, viewW - poolRight, viewH);
 
-        ctx.fillStyle = '#9ecae0';
-        for (let y = (scrollOffset % 60) - 60; y < viewH; y += 60) {
+        // Плитка бортика и мягкие новогодние огоньки вдоль бортиков (плавно едут вниз без рывков)
+        const deckStep = 60;
+        const firstDeckIdx = Math.floor(-worldScroll / deckStep) - 1;
+        const lastDeckIdx = Math.ceil((viewH - worldScroll) / deckStep) + 1;
+        const deckBulbColors = ['#ef4444', '#facc15', '#38bdf8', '#22c55e'];
+        for (let k = firstDeckIdx; k <= lastDeckIdx; k++) {
+          const y = k * deckStep + worldScroll;
+          ctx.fillStyle = '#9ecae0';
           ctx.fillRect(0, y, poolLeft - 2, 3);
           ctx.fillRect(poolRight + 2, y, viewW - poolRight, 3);
+
+          // Маленький гирляндный огонёк на бортике (создаёт новогоднее настроение и доп. ощущение скорости)
+          const bulbColor = deckBulbColors[((k % 4) + 4) % 4];
+          ctx.fillStyle = bulbColor;
+          ctx.beginPath();
+          ctx.arc(poolLeft * 0.45, y + deckStep * 0.5, 3, 0, Math.PI * 2);
+          ctx.arc(poolRight + (viewW - poolRight) * 0.55, y + deckStep * 0.5, 3, 0, Math.PI * 2);
+          ctx.fill();
         }
 
         const waterGrad = ctx.createLinearGradient(poolLeft, 0, poolRight, 0);
@@ -2178,6 +2331,7 @@
           ctx.fillRect(poolRight - 12, 0, 12, viewH);
         }
 
+        // Сетка плитки дна (плавный скролл по worldScroll)
         ctx.strokeStyle = 'rgba(255, 255, 255, 0.08)';
         ctx.lineWidth = 1;
         const tileSize = 40;
@@ -2187,19 +2341,22 @@
           ctx.lineTo(x, viewH);
           ctx.stroke();
         }
-        for (let y = (scrollOffset % tileSize) - tileSize; y < viewH; y += tileSize) {
+        const tileOffset = ((worldScroll % tileSize) + tileSize) % tileSize;
+        for (let y = tileOffset - tileSize; y < viewH; y += tileSize) {
           ctx.beginPath();
           ctx.moveTo(poolLeft, y);
           ctx.lineTo(poolRight, y);
           ctx.stroke();
         }
 
+        // Тёмные линии разметки дорожек на дне
         for (let i = 0; i < 3; i++) {
           const cx = getLaneCenterX(i);
           ctx.fillStyle = 'rgba(7, 44, 82, 0.36)';
           ctx.fillRect(cx - 5, 0, 10, viewH);
         }
 
+        // Блики на воде
         for (const g of glints) {
           const alpha = 0.07 + Math.sin(g.phase) * 0.06;
           ctx.fillStyle = `rgba(255, 255, 255, ${Math.max(0.02, alpha)})`;
@@ -2216,25 +2373,52 @@
           ctx.fill();
         }
 
-        const floatColors = [BRAND.blue, BRAND.gold, BRAND.white];
+        // ===================================================================
+        // РАЗДЕЛИТЕЛЬНЫЕ ДОРОЖКИ КАК В НАСТОЯЩЕМ БАССЕЙНЕ (КРАСНО-БЕЛЫЕ)
+        // Индекс каждого поплавка жёстко привязан к мировой координате (k),
+        // поэтому цвета никогда не мигают, а секции плавно бегут навстречу!
+        // ===================================================================
+        const floatStep = 18;
+        const blockLen = 3; // по 3 красных и 3 белых поплавка подряд — классический ритм спортивного бассейна
+        const firstFloatK = Math.floor(-worldScroll / floatStep) - 1;
+        const lastFloatK = Math.ceil((viewH - worldScroll) / floatStep) + 1;
+
         for (let laneDiv = 1; laneDiv <= 2; laneDiv++) {
           const lx = poolLeft + laneWidth * laneDiv;
-          ctx.strokeStyle = 'rgba(255, 255, 255, 0.6)';
-          ctx.lineWidth = 2.5;
+
+          // Тень троса в воде
+          ctx.strokeStyle = 'rgba(7, 44, 82, 0.35)';
+          ctx.lineWidth = 4;
+          ctx.beginPath();
+          ctx.moveTo(lx + 2, 0);
+          ctx.lineTo(lx + 2, viewH);
+          ctx.stroke();
+
+          // Стальной трос дорожки
+          ctx.strokeStyle = 'rgba(226, 232, 240, 0.75)';
+          ctx.lineWidth = 2;
           ctx.beginPath();
           ctx.moveTo(lx, 0);
           ctx.lineTo(lx, viewH);
           ctx.stroke();
 
-          const floatSpacing = 28;
-          const startY = (scrollOffset % floatSpacing) - floatSpacing;
-          let idx = Math.floor(scrollOffset / floatSpacing);
-          for (let y = startY; y < viewH + floatSpacing; y += floatSpacing) {
-            ctx.fillStyle = floatColors[Math.abs(idx) % 3];
+          for (let k = firstFloatK; k <= lastFloatK; k++) {
+            const y = k * floatStep + worldScroll;
+            const blockIdx = Math.floor(k / blockLen);
+            const isRed = (((blockIdx % 2) + 2) % 2) === 0;
+
+            // Основной поплавок-волногаситель
+            ctx.fillStyle = isRed ? '#DC2626' : '#F8FAFC';
             ctx.beginPath();
-            ctx.roundRect(lx - 5, y, 10, 15, 4);
+            ctx.roundRect(lx - 5.5, y - 6.5, 11, 13, 3.5);
             ctx.fill();
-            idx++;
+
+            // Тонкий объёмный блик сверху и лёгкая тень снизу
+            ctx.fillStyle = isRed ? 'rgba(255, 255, 255, 0.25)' : 'rgba(255, 255, 255, 0.9)';
+            ctx.fillRect(lx - 4, y - 5, 8, 2.5);
+            ctx.strokeStyle = isRed ? 'rgba(127, 29, 29, 0.5)' : 'rgba(148, 163, 184, 0.55)';
+            ctx.lineWidth = 1;
+            ctx.stroke();
           }
         }
       }
@@ -2263,7 +2447,7 @@
         ctx.font = '800 13px -apple-system, BlinkMacSystemFont, Arial, sans-serif';
         ctx.textAlign = 'center';
         ctx.textBaseline = 'middle';
-        ctx.fillText('🏁 ФИНИШ GRAVITYSPORT 🏁', w / 2, -16);
+        ctx.fillText('🎄 ФИНИШ GRAVITYSPORT ❄️', w / 2, -16);
         ctx.restore();
       }
 
@@ -2491,11 +2675,20 @@
         ctx.lineWidth = 2;
         ctx.stroke();
 
+        // Новогодний акцент на шапочке: красная вставка и белый помпон
+        ctx.fillStyle = '#DC2626';
+        ctx.beginPath();
+        ctx.arc(0, -16, 11, Math.PI * 0.15, Math.PI * 0.85);
+        ctx.fill();
         ctx.strokeStyle = BRAND.gold;
-        ctx.lineWidth = 4;
+        ctx.lineWidth = 3.5;
         ctx.beginPath();
         ctx.arc(0, -16, 9, Math.PI * 1.15, Math.PI * 1.85);
         ctx.stroke();
+        ctx.fillStyle = '#FFFFFF';
+        ctx.beginPath();
+        ctx.arc(0, -6.5, 4, 0, Math.PI * 2);
+        ctx.fill();
 
         ctx.fillStyle = '#38bdf8';
         ctx.beginPath();
@@ -2577,6 +2770,16 @@
           ctx.fillStyle = c.color;
           ctx.fillRect(-c.w / 2, -c.h / 2, c.w, c.h);
           ctx.restore();
+        }
+
+        // Лёгкий новогодний снежок
+        for (const sf of snowflakes) {
+          const sx = sf.x * viewW + Math.sin(sf.phase) * sf.swayAmp;
+          const sy = sf.y * viewH;
+          ctx.fillStyle = `rgba(255, 255, 255, ${sf.alpha})`;
+          ctx.beginPath();
+          ctx.arc(sx, sy, sf.r, 0, Math.PI * 2);
+          ctx.fill();
         }
 
         for (const ft of floatingTexts) {
